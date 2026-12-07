@@ -1,0 +1,71 @@
+/* AUML — English */
+
+"app.name" = "AUML";
+"app.tagline" = "No PC · Install AU · Enable JIT";
+
+"main.title" = "AUML";
+"main.step1" = "1. Install game";
+"main.step2" = "2. Enable JIT";
+"main.step3" = "3. Launch game";
+"main.status.ready" = "Ready";
+"main.status.busy" = "Working…";
+"main.log" = "Log";
+"main.clearLog" = "Clear log";
+
+"install.download" = "Download Among Us";
+"install.decrypt" = "Decrypt IPA";
+"install.sign" = "Sign & Install";
+"install.downloading" = "Downloading…";
+"install.decrypting" = "Decrypting (no jailbreak)…";
+"install.installing" = "Installing…";
+"install.done" = "Installed";
+
+"sign.method.appleID" = "Apple ID Signing";
+"sign.method.certificate" = "Certificate Signing";
+"sign.stage.auth" = "Signing in to Apple ID…";
+"sign.stage.2fa" = "Two-factor code required";
+"sign.stage.device" = "Registering device…";
+"sign.stage.cert" = "Creating certificate…";
+"sign.stage.profile" = "Generating provisioning profile…";
+"sign.stage.signing" = "Re-signing IPA…";
+"sign.stage.installing" = "Installing…";
+"sign.stage.done" = "Signed";
+"sign.stage.failed" = "Failed";
+"sign.twofa.placeholder" = "6-digit code";
+"sign.twofa.confirm" = "Confirm";
+"sign.cert.importP12" = "Import certificate (.p12)";
+"sign.cert.importProvision" = "Import profile (.mobileprovision)";
+"sign.cert.password" = "Certificate password (optional)";
+
+"jit.method.title" = "JIT Method";
+"jit.method.builtin" = "Built-in StikJIT (recommended)";
+"jit.method.stikdebug" = "StikDebug handoff";
+"jit.method.wait" = "Wait for debugger";
+"jit.enable" = "Enable JIT";
+"jit.enabling" = "Enabling JIT…";
+"jit.txm.present" = "TXM: Present";
+"jit.txm.absent" = "TXM: Not Present";
+"jit.txm.unknown" = "TXM: Unknown";
+"jit.pairing.import" = "Import pairing file";
+"jit.pairing.missing" = "Import a pairing file first";
+
+"settings.title" = "Settings";
+"settings.language" = "Language";
+"settings.language.zh" = "简体中文";
+"settings.language.en" = "English";
+"settings.language.ko" = "한국어";
+"settings.about" = "About";
+"settings.version" = "Version";
+
+"error.noTaskAllow" = "App lacks get-task-allow. Re-sign with your own certificate.";
+"error.noStikDebug" = "StikDebug not installed. Sideload it first, or use Built-in StikJIT.";
+"error.scriptMissing" = "Nebula script not found";
+"error.jitFailed" = "Failed to enable JIT";
+"error.signFailed" = "Signing failed";
+
+"common.ok" = "OK";
+"common.cancel" = "Cancel";
+"common.retry" = "Retry";
+"common.launch" = "Launch game";
+
+"sign.method.title" = "Signing Method";

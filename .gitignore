@@ -1,0 +1,20 @@
+# Xcode
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+.build/
+DerivedData/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+
+# 构建产物
+build/
+*.ipa
+*.xcarchive
+
+# 外部框架（从 GitHub Releases 下载）
+Frameworks/
+
+# 签名材料（绝不入库）
+*.p12
+*.mobileprovision
+*.plist.bak
+pairingFile.plist

@@ -1,0 +1,71 @@
+/* AUML — 한국어 */
+
+"app.name" = "AUML";
+"app.tagline" = "PC 없이 · AU 설치 · JIT 활성화";
+
+"main.title" = "AUML";
+"main.step1" = "1. 게임 설치";
+"main.step2" = "2. JIT 활성화";
+"main.step3" = "3. 게임 실행";
+"main.status.ready" = "준비됨";
+"main.status.busy" = "처리 중…";
+"main.log" = "실행 로그";
+"main.clearLog" = "로그 지우기";
+
+"install.download" = "Among Us 다운로드";
+"install.decrypt" = "IPA 복호화";
+"install.sign" = "서명 및 설치";
+"install.downloading" = "다운로드 중…";
+"install.decrypting" = "복호화 중 (탈옥 불필요)…";
+"install.installing" = "설치 중…";
+"install.done" = "설치 완료";
+
+"sign.method.appleID" = "Apple ID 서명";
+"sign.method.certificate" = "인증서 서명";
+"sign.stage.auth" = "Apple ID 로그인 중…";
+"sign.stage.2fa" = "2단계 인증 코드 필요";
+"sign.stage.device" = "기기 등록 중…";
+"sign.stage.cert" = "인증서 생성 중…";
+"sign.stage.profile" = "프로비저닝 프로필 생성 중…";
+"sign.stage.signing" = "IPA 재서명 중…";
+"sign.stage.installing" = "설치 중…";
+"sign.stage.done" = "서명 완료";
+"sign.stage.failed" = "실패";
+"sign.twofa.placeholder" = "6자리 코드";
+"sign.twofa.confirm" = "확인";
+"sign.cert.importP12" = "인증서 가져오기 (.p12)";
+"sign.cert.importProvision" = "프로필 가져오기 (.mobileprovision)";
+"sign.cert.password" = "인증서 비밀번호 (선택)";
+
+"jit.method.title" = "JIT 방식";
+"jit.method.builtin" = "내장 StikJIT (권장)";
+"jit.method.stikdebug" = "StikDebug 전환";
+"jit.method.wait" = "디버거 대기";
+"jit.enable" = "JIT 활성화";
+"jit.enabling" = "JIT 활성화 중…";
+"jit.txm.present" = "TXM: 있음";
+"jit.txm.absent" = "TXM: 없음";
+"jit.txm.unknown" = "TXM: 알 수 없음";
+"jit.pairing.import" = "페어링 파일 가져오기";
+"jit.pairing.missing" = "먼저 페어링 파일을 가져오세요";
+
+"settings.title" = "설정";
+"settings.language" = "언어";
+"settings.language.zh" = "简体中文";
+"settings.language.en" = "English";
+"settings.language.ko" = "한국어";
+"settings.about" = "정보";
+"settings.version" = "버전";
+
+"error.noTaskAllow" = "앱에 get-task-allow 권한이 없습니다. 직접 서명하세요.";
+"error.noStikDebug" = "StikDebug가 설치되지 않았습니다. 사이드로드하거나 내장 StikJIT를 사용하세요.";
+"error.scriptMissing" = "Nebula 스크립트를 찾을 수 없습니다";
+"error.jitFailed" = "JIT 활성화 실패";
+"error.signFailed" = "서명 실패";
+
+"common.ok" = "확인";
+"common.cancel" = "취소";
+"common.retry" = "다시 시도";
+"common.launch" = "게임 실행";
+
+"sign.method.title" = "서명 방식";

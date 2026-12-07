@@ -1,0 +1,78 @@
+/* AUML — 简体中文 */
+
+"app.name" = "AUML";
+"app.tagline" = "免电脑 · 装 AU · 开 JIT";
+
+/* 主界面 */
+"main.title" = "AUML";
+"main.step1" = "1. 安装游戏";
+"main.step2" = "2. 开启 JIT";
+"main.step3" = "3. 启动游戏";
+"main.status.ready" = "就绪";
+"main.status.busy" = "处理中…";
+"main.log" = "运行日志";
+"main.clearLog" = "清空日志";
+
+/* 安装 */
+"install.download" = "下载 Among Us";
+"install.decrypt" = "解密 IPA";
+"install.sign" = "签名并安装";
+"install.downloading" = "正在下载…";
+"install.decrypting" = "正在解密（不越狱）…";
+"install.installing" = "正在安装…";
+"install.done" = "安装完成";
+
+/* 签名 */
+"sign.method.appleID" = "Apple ID 签名";
+"sign.method.certificate" = "证书签名";
+"sign.stage.auth" = "正在登录 Apple ID…";
+"sign.stage.2fa" = "需要两步验证码";
+"sign.stage.device" = "正在注册设备…";
+"sign.stage.cert" = "正在创建证书…";
+"sign.stage.profile" = "正在生成描述文件…";
+"sign.stage.signing" = "正在重签 IPA…";
+"sign.stage.installing" = "正在安装…";
+"sign.stage.done" = "签名完成";
+"sign.stage.failed" = "失败";
+"sign.twofa.placeholder" = "6 位验证码";
+"sign.twofa.confirm" = "确认";
+"sign.cert.importP12" = "导入证书 (.p12)";
+"sign.cert.importProvision" = "导入描述文件 (.mobileprovision)";
+"sign.cert.password" = "证书密码（可选）";
+
+/* JIT */
+"jit.method.title" = "JIT 方式";
+"jit.method.builtin" = "内置 StikJIT（推荐）";
+"jit.method.stikdebug" = "StikDebug 跳转";
+"jit.method.wait" = "等待调试器";
+"jit.enable" = "开启 JIT";
+"jit.enabling" = "正在开启 JIT…";
+"jit.txm.present" = "TXM：支持";
+"jit.txm.absent" = "TXM：不支持";
+"jit.txm.unknown" = "TXM：未知";
+"jit.pairing.import" = "导入配对文件";
+"jit.pairing.missing" = "请先导入配对文件";
+
+/* 设置 */
+"settings.title" = "设置";
+"settings.language" = "语言";
+"settings.language.zh" = "简体中文";
+"settings.language.en" = "English";
+"settings.language.ko" = "한국어";
+"settings.about" = "关于";
+"settings.version" = "版本";
+
+/* 错误 */
+"error.noTaskAllow" = "App 缺少 get-task-allow 权限，请用自有证书重签。";
+"error.noStikDebug" = "未安装 StikDebug，请侧载后再试，或改用内置 StikJIT。";
+"error.scriptMissing" = "找不到 Nebula 脚本";
+"error.jitFailed" = "JIT 开启失败";
+"error.signFailed" = "签名失败";
+
+/* 通用 */
+"common.ok" = "好";
+"common.cancel" = "取消";
+"common.retry" = "重试";
+"common.launch" = "启动游戏";
+
+"sign.method.title" = "签名方式";

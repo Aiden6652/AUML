@@ -1,0 +1,75 @@
+//  NebulaLauncher/Sources/App/SettingsView.swift
+//  设置页：语言在里面选（不是按钮三语切换），改完立即生效。
+
+import SwiftUI
+
+struct SettingsView: View {
+    @ObservedObject var lang: LanguageManager
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                // 语言行 → 点进去三选一
+                NavigationLink {
+                    LanguagePickerView(lang: lang)
+                } label: {
+                    Label {
+                        HStack {
+                            Text(L("settings.language"))
+                            Spacer()
+                            Text(lang.language.nativeLabel)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "globe")
+                    }
+                }
+
+                Section {
+                    HStack {
+                        Text(L("settings.version"))
+                        Spacer()
+                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(L("settings.about"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle(L("settings.title"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(L("common.ok")) { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+/// 语言选择子页：三个选项，选中即保存并关闭
+struct LanguagePickerView: View {
+    @ObservedObject var lang: LanguageManager
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List(AppLanguage.allCases) { option in
+            Button {
+                lang.choose(option)
+                dismiss()
+            } label: {
+                HStack {
+                    Text(option.nativeLabel)
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    if lang.language == option {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.blue)
+                    }
+                }
+            }
+        }
+        .navigationTitle(L("settings.language"))
+    }
+}
