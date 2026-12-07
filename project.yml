@@ -1,4 +1,8 @@
 name: AUML
+packages:
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation
+    from: "0.9.0"
 options:
   bundleIdPrefix: com.aumod.launcher
   deploymentTarget:
@@ -14,8 +18,8 @@ settings:
     SWIFT_VERSION: "5.10"
     IPHONEOS_DEPLOYMENT_TARGET: "17.4"
     CODE_SIGN_STYLE: Manual
-    DEVELOPMENT_TEAM: ""          # 填自己的 Team ID
-    CODE_SIGN_IDENTITY: "Apple Development"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_IDENTITY: "-"        # ad-hoc 未签名，CI 产出 unsigned IPA
     ENABLE_PREVIEWS: YES
 
 targets:
@@ -23,17 +27,9 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: Sources
-        excludes:
-          - "Resources/**/*.lproj"   # 用下面的 localizations 声明
-    resources:
+      - path: Sources              # .lproj 由 xcodegen 自动识别为本地化资源
       - path: Scripts/nebula-universal.js
       - path: assets/AppIcon-1024.png
-    localizations:
-      - base
-      - zh-Hans
-      - en
-      - ko
     info:
       path: Sources/App/Info.plist
       properties:
@@ -49,8 +45,6 @@ targets:
         embed: true
       - sdk: Security.framework
       - package: ZIPFoundation
-        url: https://github.com/weichsel/ZIPFoundation
-        from: "0.9.0"
 
   NebulaLauncherJITHelper:
     type: app-extension

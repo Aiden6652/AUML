@@ -1,4 +1,4 @@
-name: Build AUML IPA
+name: Build AUML IPA (unsigned / ad-hoc)
 
 on:
   push:
@@ -30,20 +30,9 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Import signing certificate
-        # 从 GitHub Secrets 导入 p12 证书 + 描述文件（自有证书，带 get-task-allow）
-        run: |
-          echo "${{ secrets.SIGNING_P12_BASE64 }}" | base64 --decode > /tmp/signing.p12
-          echo "${{ secrets.SIGNING_PROVISION_BASE64 }}" | base64 --decode > /tmp/signing.mobileprovision
-          security create-keychain -p "${{ secrets.KEYCHAIN_PASSWORD }}" build.keychain
-          security default-keychain -s build.keychain
-          security unlock-keychain -p "${{ secrets.KEYCHAIN_PASSWORD }}" build.keychain
-          security import /tmp/signing.p12 -k build.keychain -P "${{ secrets.P12_PASSWORD }}" -A
-          security set-key-partition-list -S apple-tool:,apple: -s -k "${{ secrets.KEYCHAIN_PASSWORD }}" build.keychain
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          cp /tmp/signing.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/
-
-      - name: Build & Archive
+      # ad-hoc 签名：不需要 Apple 证书 / Team ID / 描述文件。
+      # 产出的是 un-signed(ad-hoc) IPA，可用 Sideloadly / AltStore / 爱思等重签安装。
+      - name: Build & Archive (ad-hoc)
         run: |
           xcodebuild -project AUML.xcodeproj \
             -scheme AUML \
@@ -51,31 +40,42 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath build/AUML.xcarchive \
             CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="${{ secrets.CODE_SIGN_IDENTITY }}" \
-            PROVISIONING_PROFILE_SPECIFIER="${{ secrets.PROVISIONING_PROFILE_NAME }}" \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=YES \
+            DEVELOPMENT_TEAM="" \
             archive
 
-      - name: Export IPA
+      - name: Export ad-hoc IPA
         run: |
           cat > /tmp/export.plist <<'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
-            <key>method</key><string>development</string>
+            <key>method</key><string>ad-hoc</string>
             <key>signingStyle</key><string>manual</string>
-            <key>teamID</key><string>${{ secrets.DEVELOPMENT_TEAM }}</string>
+            <key>CODE_SIGN_IDENTITY</key><string>-</string>
+            <key>stripSwiftSymbols</key><true/>
+            <key>uploadSymbols</key><false/>
           </dict>
           </plist>
           EOF
           xcodebuild -exportArchive \
             -archivePath build/AUML.xcarchive \
             -exportOptionsPlist /tmp/export.plist \
-            -exportPath build/output
+            -exportPath build/output \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO
 
-      - name: Upload IPA artifact
+      - name: Verify IPA
+        run: |
+          ls -lh build/output/*.ipa
+          unzip -l build/output/*.ipa | head -20
+
+      - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AUML
+          name: AUML-adhoc-unsigned
           path: build/output/*.ipa
           retention-days: 90
