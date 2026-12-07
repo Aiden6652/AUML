@@ -7,7 +7,6 @@ options:
   bundleIdPrefix: com.aumod.launcher
   deploymentTarget:
     iOS: 17.4
-  xcodeVersion: "27"
 
 settings:
   base:
