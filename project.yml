@@ -20,6 +20,9 @@ settings:
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_IDENTITY: "-"        # ad-hoc 未签名，CI 产出 unsigned IPA
     ENABLE_PREVIEWS: YES
+    HEADER_SEARCH_PATHS:
+      - "$(SRCROOT)/Vendor/FairPlayCore/include"
+    SWIFT_OBJC_BRIDGING_HEADER: ""
 
 targets:
   AUML:
@@ -27,6 +30,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources              # .lproj 由 xcodegen 自动识别为本地化资源
+      - path: Vendor/FairPlayCore/FairPlayCore.c
       - path: Scripts/nebula-universal.js
       - path: assets/AppIcon-1024.png
     info:
