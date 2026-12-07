@@ -74,7 +74,7 @@ struct MainView: View {
                             Button(L("main.clearLog")) { flow.clearLog() }
                                 .font(.caption)
                         }
-                        ScrollView(.vertical, frame: .fixedSize(false)) {
+                        ScrollView(.vertical) {
                             VStack(alignment: .leading, spacing: 2) {
                                 ForEach(flow.log, id: \.self) { line in
                                     Text(line)

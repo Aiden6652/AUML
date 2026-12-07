@@ -64,7 +64,7 @@ public final class DylibInjector {
             .filter { $0.pathExtension == "app" }
         guard let app = appDirs.first else { throw InjectError.notMachO("IPA 里没有 .app") }
         let infoPlist = app.appendingPathComponent("Info.plist")
-        let info = try NSDictionary(contentsOf: infoPlist, error: ()) as? [String: Any]
+        let info = NSDictionary(contentsOf: infoPlist) as? [String: Any]
         let exeName = info?["CFBundleExecutable"] as? String ?? app.deletingPathExtension().lastPathComponent
         let binary = app.appendingPathComponent(exeName)
 

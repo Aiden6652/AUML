@@ -43,8 +43,10 @@ final class JITHelperService: NSObject, JITHelperProtocol {
                 defer { try? FileManager.default.removeItem(at: tmp) }
 
                 // 2. DDI 缓存目录（helper 的 Library）
+                //    用 StikJIT 官方工厂，不引用主 target 的 JITEnabler（helper 编译单元里没有它）
                 let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-                let ddi = JITEnabler.ddiPaths(in: library)
+                let ddiDir = library.appendingPathComponent("StikJIT", isDirectory: true)
+                let ddi = StikJIT.DDIPaths.default(in: ddiDir)
 
                 // 3. 同步 enableJIT
                 var logs: [String] = []
