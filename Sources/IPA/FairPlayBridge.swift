@@ -43,14 +43,14 @@ public enum FairPlayBridge {
     ) -> DecryptResult {
         let box = LogBox(progress)
         let ctx = Unmanaged.passUnretained(box).toOpaque()
-        let rc = fp_decrypt_file(
-            input.path,
-            output.path,
-            fpLogCallback,
-            ctx
-        )
-        // box 必须在 fp_decrypt_file 返回后才释放；同步调用期间 Swift ARC 持有它
-        _ = box
+        // String → UnsafePointer<CChar> 必须用 withCString（@_silgen_name 不走 C 互操作隐式转换）
+        let rc: Int32 = input.path.withCString { inPath in
+            output.path.withCString { outPath in
+                fp_decrypt_file(inPath, outPath, fpLogCallback, ctx)
+            }
+        }
+        // 同步调用期间必须持有 box，回调里 takeUnretainedValue 才安全
+        withExtendedLifetime(box) {}
         switch rc {
         case 0:  return .success
         case 1:  return .notEncrypted
