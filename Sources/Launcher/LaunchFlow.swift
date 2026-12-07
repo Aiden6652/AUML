@@ -11,10 +11,12 @@ final class LaunchFlow: ObservableObject {
     @Published var log: [String] = []
     @Published var signingMethod: SigningMethod = .appleID
     @Published var jitMethod: JITMethod = .builtInStikJIT
+    /// 用户导入的 loader dylib（NOS 的 libnebula_standard.dylib）。不随 App 分发，用户自行导入。
+    @Published var loaderDylibURL: URL?
 
     enum FlowStage: Equatable {
         case idle
-        case downloading, decrypting, signing, installing
+        case downloading, decrypting, injecting, signing, installing
         case enablingJIT
         case readyToLaunch
         case launching
@@ -22,7 +24,7 @@ final class LaunchFlow: ObservableObject {
 
         var isBusy: Bool {
             switch self {
-            case .downloading, .decrypting, .signing, .installing, .enablingJIT, .launching: return true
+            case .downloading, .decrypting, .injecting, .signing, .installing, .enablingJIT, .launching: return true
             default: return false
             }
         }
@@ -61,7 +63,16 @@ final class LaunchFlow: ObservableObject {
             appendLog(L("install.decrypting"))
             let decryptedIPA = try await IPAProvider.shared.decrypt(encryptedIPA) { appendLog($0) }
 
-            // 3. 签名 + 安装
+            // 3. 注入 loader dylib（不算改 IPA，用户确认）
+            stage = .injecting
+            appendLog(L("install.injecting"))
+            let injectedIPA = try await IPAProvider.shared.injectLoader(
+                ipa: decryptedIPA,
+                loaderDylib: loaderDylibURL,
+                progress: { appendLog($0) }
+            )
+
+            // 4. 签名 + 安装
             stage = .signing
             let credential: SigningCredential
             switch signingMethod {

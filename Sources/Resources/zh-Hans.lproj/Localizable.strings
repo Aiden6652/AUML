@@ -76,3 +76,7 @@
 "common.launch" = "启动游戏";
 
 "sign.method.title" = "签名方式";
+
+"install.injecting" = "正在注入加载器…";
+"install.importIPA" = "导入 IPA";
+"install.importDylib" = "导入加载器 dylib";

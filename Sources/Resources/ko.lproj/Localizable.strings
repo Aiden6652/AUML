@@ -69,3 +69,7 @@
 "common.launch" = "게임 실행";
 
 "sign.method.title" = "서명 방식";
+
+"install.injecting" = "로더 주입 중…";
+"install.importIPA" = "IPA 가져오기";
+"install.importDylib" = "로더 dylib 가져오기";

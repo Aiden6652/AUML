@@ -69,3 +69,7 @@
 "common.launch" = "Launch game";
 
 "sign.method.title" = "Signing Method";
+
+"install.injecting" = "Injecting loader dylib…";
+"install.importIPA" = "Import IPA";
+"install.importDylib" = "Import loader dylib";

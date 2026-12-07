@@ -40,10 +40,37 @@ public final class IPAProvider {
     }
 
     /// 未越狱解密：调 FairPlayCore 的 mremap_encrypted 路径。
-    /// 真实实现：把 FairPlayCore.c 编进 App，SINF 放 Mach-O 旁，解每个 slice。
+    /// FairPlayCore.c 已编进 App，纯用户态、不需越狱。
     public func decrypt(_ encryptedIPA: URL, _ progress: @escaping (String) -> Void) async throws -> URL {
-        // TODO: 接 FairPlayCore bridge
-        throw IPAError.notImplemented("FairPlay 解密待移植 FairPlayCore.c")
+        let out = FileManager.default.temporaryDirectory
+            .appendingPathComponent("decrypted-\(UUID().uuidString).ipa")
+        let result = FairPlayBridge.decrypt(input: encryptedIPA, output: out, progress: progress)
+        switch result {
+        case .success, .notEncrypted:
+            return out
+        case .failure(let msg):
+            throw IPAError.decryptFailed(msg)
+        }
+    }
+
+    /// 注入 loader dylib：先拷 dylib 进 .app/Frameworks，再插 LC_LOAD_DYLIB。
+    /// 用户确认：注入 loader dylib 不算"改 IPA"。
+    public func injectLoader(
+        ipa: URL,
+        loaderDylib: URL,
+        progress: @escaping (String) -> Void
+    ) async throws -> URL {
+        let dylibName = loaderDylib.lastPathComponent
+        let staged = FileManager.default.temporaryDirectory
+            .appendingPathComponent("withdylib-\(UUID().uuidString).ipa")
+        progress("拷贝 \(dylibName) → Frameworks/")
+        try await DylibInjector.addDylib(ipa: ipa, dylib: loaderDylib, dylibName: dylibName, output: staged)
+
+        let out = FileManager.default.temporaryDirectory
+            .appendingPathComponent("injected-\(UUID().uuidString).ipa")
+        progress("插入 LC_LOAD_DYLIB")
+        try await DylibInjector.inject(ipa: staged, dylibRelativePath: "Frameworks/\(dylibName)", output: out)
+        return out
     }
 }
 
