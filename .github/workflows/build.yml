@@ -34,52 +34,43 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      # ad-hoc 签名：不需要 Apple 证书 / Team ID / 描述文件。
-      # 产出的是 un-signed(ad-hoc) IPA，可用 Sideloadly / AltStore / 爱思等重签安装。
-      - name: Build & Archive (ad-hoc)
+      # 完全禁用签名归档（Xcode 15+ 不允许 ad-hoc 归档，unsigned 正解是 CODE_SIGNING_ALLOWED=NO）。
+      # 产出的 .app 无签名，下一步手动打包成 unsigned IPA。
+      - name: Build & Archive (unsigned)
         run: |
           xcodebuild -project AUML.xcodeproj \
             -scheme AUML \
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath build/AUML.xcarchive \
-            CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
             archive
 
-      - name: Export ad-hoc IPA
+      # 从 .xcarchive 里的 .app 手动打包 unsigned IPA（跳过需要签名的 exportArchive）。
+      - name: Pack unsigned IPA
         run: |
-          cat > /tmp/export.plist <<'EOF'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key><string>ad-hoc</string>
-            <key>signingStyle</key><string>manual</string>
-            <key>CODE_SIGN_IDENTITY</key><string>-</string>
-            <key>stripSwiftSymbols</key><true/>
-            <key>uploadSymbols</key><false/>
-          </dict>
-          </plist>
-          EOF
-          xcodebuild -exportArchive \
-            -archivePath build/AUML.xcarchive \
-            -exportOptionsPlist /tmp/export.plist \
-            -exportPath build/output \
-            CODE_SIGN_IDENTITY="-" \
-            CODE_SIGNING_REQUIRED=NO
+          set -e
+          APP=$(find build/AUML.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -1)
+          echo "APP=$APP"
+          test -n "$APP" && test -d "$APP"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP" build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../AUML-unsigned.ipa Payload
+          cd ../..
+          ls -lh build/AUML-unsigned.ipa
 
       - name: Verify IPA
         run: |
-          ls -lh build/output/*.ipa
-          unzip -l build/output/*.ipa | head -20
+          ls -lh build/AUML-unsigned.ipa
+          unzip -l build/AUML-unsigned.ipa | head -20
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AUML-adhoc-unsigned
-          path: build/output/*.ipa
+          name: AUML-unsigned
+          path: build/AUML-unsigned.ipa
           retention-days: 90
