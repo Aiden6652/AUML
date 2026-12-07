@@ -28,7 +28,7 @@ public final class JITEnabler {
 
     /// DDI 缓存目录（helper 自己的 Library/StikJIT）。
     /// 用 StikJIT 官方 `.default(in:)` 工厂，5 个路径全部由框架按系统版本自选，别自己拼。
-    public static func ddiPaths(in library: URL) -> StikJIT.DDIPaths {
+    public static func ddiPaths(in library: URL) -> DDIPaths {
         let dir = library.appendingPathComponent("StikJIT", isDirectory: true)
         return .default(in: dir)
     }

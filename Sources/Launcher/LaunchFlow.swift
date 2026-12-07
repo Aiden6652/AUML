@@ -56,20 +56,23 @@ final class LaunchFlow: ObservableObject {
             // 1. 下载 AU IPA
             stage = .downloading
             appendLog(L("install.downloading"))
-            let encryptedIPA = try await IPAProvider.shared.downloadAmongUs { appendLog($0) }
+            let encryptedIPA = try await IPAProvider.shared.downloadAmongUs { s in self.appendLog(s) }
 
             // 2. 未越狱解密（FairPlayCore）
             stage = .decrypting
-            appendLog(L("install.decrypting"))
-            let decryptedIPA = try await IPAProvider.shared.decrypt(encryptedIPA) { appendLog($0) }
+            self.appendLog(L("install.decrypting"))
+            let decryptedIPA = try await IPAProvider.shared.decrypt(encryptedIPA) { s in self.appendLog(s) }
 
             // 3. 注入 loader dylib（不算改 IPA，用户确认）
             stage = .injecting
-            appendLog(L("install.injecting"))
+            self.appendLog(L("install.injecting"))
+            guard let loader = loaderDylibURL else {
+                throw SigningError.fileMissing("loader dylib 未导入")
+            }
             let injectedIPA = try await IPAProvider.shared.injectLoader(
                 ipa: decryptedIPA,
-                loaderDylib: loaderDylibURL,
-                progress: { appendLog($0) }
+                loaderDylib: loader,
+                progress: { s in self.appendLog(s) }
             )
 
             // 4. 签名 + 安装
@@ -83,13 +86,13 @@ final class LaunchFlow: ObservableObject {
                 throw SigningError.invalidCredential("未选择证书文件")
             }
             let signedIPA = try await AppSigner.sign(
-                ipa: decryptedIPA,
+                ipa: injectedIPA,
                 credential: credential,
                 bundleID: "com.innersloth.spacemafia",
-                progress: { appendLog(L($0.localizationKey)) }
+                progress: { s in self.appendLog(L(s.localizationKey)) }
             )
             stage = .installing
-            try await InstallService.install(signedIPA) { appendLog($0) }
+            try await InstallService.install(signedIPA) { s in self.appendLog(s) }
 
             // 4. 开 JIT（StikJIT 内置 / StikDebug 跳转 / 等调试器）
             stage = .enablingJIT

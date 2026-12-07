@@ -32,7 +32,7 @@ final class JITHelperService: NSObject, JITHelperProtocol {
         targetPID: Int32,
         pairingFile: Data,
         scriptBase64: String,
-        reply: @escaping (Result<[String], String>) -> Void
+        reply: @escaping (Result<[String], Error>) -> Void
     ) {
         queue.async {
             // 1. 配对文件写临时路径，用完立即删
@@ -46,7 +46,7 @@ final class JITHelperService: NSObject, JITHelperProtocol {
                 //    用 StikJIT 官方工厂，不引用主 target 的 JITEnabler（helper 编译单元里没有它）
                 let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
                 let ddiDir = library.appendingPathComponent("StikJIT", isDirectory: true)
-                let ddi = StikJIT.DDIPaths.default(in: ddiDir)
+                let ddi = DDIPaths.default(in: ddiDir)
 
                 // 3. 同步 enableJIT
                 var logs: [String] = []
@@ -64,7 +64,7 @@ final class JITHelperService: NSObject, JITHelperProtocol {
                 )
                 reply(.success(logs))
             } catch {
-                reply(.failure(error.localizedDescription))
+                reply(.failure(error))
             }
         }
     }

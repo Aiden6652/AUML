@@ -67,7 +67,7 @@ public final class JITMethodRouter {
         JITXPCClient.shared.enable(targetPID: targetPID) { result in
             switch result {
             case .success: onLog("内置 StikJIT 完成")
-            case .failure(let e): onLog("内置 StikJIT 失败: \(e)")
+            case .failure(let e): onLog("内置 StikJIT 失败: \(e.localizedDescription)")
             }
         }
         return .launched
@@ -147,13 +147,20 @@ private func csops(_ pid: Int32, _ ops: Int32, _ flags: UnsafeMutablePointer<UIn
 
 /// XPC 客户端占位：helper extension 跑 StikJIT 本体，host 参与 breakpoint 协议。
 /// 实际 XPC protocol 在 NebulaLauncherJITHelper/JITXPCProtocol.swift 定义。
+enum JITXPError: LocalizedError {
+    case notImplemented(String)
+    var errorDescription: String? {
+        switch self { case .notImplemented(let s): return s }
+    }
+}
+
 final class JITXPCClient {
     static let shared = JITXPCClient()
     private init() {}
 
-    func enable(targetPID: Int32, completion: @escaping (Result<Void, String>) -> Void) {
+    func enable(targetPID: Int32, completion: @escaping (Result<Void, JITXPError>) -> Void) {
         // TODO: 连接 helper extension 的 XPC listener，传 pid + pairing + script，收 result。
         // 见 docs/ARCHITECTURE.md 的 XPC 契约。
-        completion(.failure("helper XPC 未实现（见 docs/ARCHITECTURE.md）"))
+        completion(.failure(.notImplemented("helper XPC 未实现（见 docs/ARCHITECTURE.md）")))
     }
 }

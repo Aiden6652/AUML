@@ -8,7 +8,7 @@ protocol JITHelperProtocol {
         targetPID: Int32,
         pairingFile: Data,
         scriptBase64: String,
-        reply: @escaping (Result<[String], String>) -> Void
+        reply: @escaping (Result<[String], Error>) -> Void
     )
 }
 
