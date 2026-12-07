@@ -37,6 +37,19 @@ targets:
       path: Sources/App/Info.plist
       properties:
         CFBundleShortVersionString: "1.0.0"
+        CFBundleDisplayName: AUML
+        CFBundleName: AUML
+        UILaunchStoryboardName: ""          # 无 LaunchScreen storyboard，避免启动崩溃
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # StikDebug URL scheme 白名单（canOpenURL 必需）
+        LSApplicationQueriesSchemes: [stikdebug]
+        # StikJIT / LocalDevVPN 本地网络通道
+        NSLocalNetworkUsageDescription: "AUML 需要通过本地网络与调试通道通信，为游戏开启 JIT。"
+        NSBonjourServices: [_remotepairing._tcp]
+        # 允许 Files/AFC 把配对文件放进 Documents
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
     entitlements:
       path: NebulaLauncher.entitlements
       properties:
