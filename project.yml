@@ -32,18 +32,26 @@ targets:
       - path: Sources              # .lproj 由 xcodegen 自动识别为本地化资源
       - path: Vendor/FairPlayCore/FairPlayCore.c
       - path: Scripts/nebula-universal.js
-      - path: assets/AppIcon-1024.png
+      - path: Sources/Resources/Assets.xcassets   # AppIcon.appiconset 会被 actool 自动编译成 App 图标
     info:
       path: Sources/App/Info.plist
       properties:
         CFBundleShortVersionString: "1.0.0"
         CFBundleDisplayName: AUML
         CFBundleName: AUML
+        CFBundleIconName: AppIcon
         UILaunchStoryboardName: ""          # 无 LaunchScreen storyboard，避免启动崩溃
         UIRequiredDeviceCapabilities: [arm64]
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        # StikDebug URL scheme 白名单（canOpenURL 必需）
-        LSApplicationQueriesSchemes: [stikdebug]
+        # 横竖屏都支持（iPhone + iPad）
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         # StikJIT / LocalDevVPN 本地网络通道
         NSLocalNetworkUsageDescription: "AUML 需要通过本地网络与调试通道通信，为游戏开启 JIT。"
         NSBonjourServices: [_remotepairing._tcp]

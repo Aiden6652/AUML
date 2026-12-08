@@ -12,14 +12,34 @@
 "main.log" = "Log";
 "main.clearLog" = "Clear log";
 
+"source.title" = "IPA source";
+"source.download" = "Pick a version";
+"source.local" = "Use imported IPA";
+
 "install.download" = "Download Among Us";
 "install.decrypt" = "Decrypt IPA";
 "install.sign" = "Sign & Install";
 "install.downloading" = "Downloading…";
 "install.decrypting" = "Decrypting (no jailbreak)…";
+"install.injecting" = "Injecting loader dylib…";
 "install.installing" = "Installing…";
 "install.done" = "Installed";
+"install.importIPA" = "Import IPA";
+"install.importDylib" = "Import loader dylib";
+"install.dylib.hint" = "NOS libnebula_standard.dylib, imported by you; never bundled with the app.";
+"install.ipa.hint" = "Choose a downloaded/decrypted Among Us IPA.";
 
+"auth.title" = "Sign in to Apple ID";
+"auth.password" = "Password";
+"auth.signin" = "Sign in";
+"auth.privacy" = "Password is used only at sign-in — never stored or logged. The session is used only for purchased apps and free signing.";
+
+"version.title" = "Choose a version";
+"version.pick" = "Choose which version to download";
+"version.reload" = "Reload";
+"version.empty" = "No versions yet — sign in with Apple ID and reload";
+
+"sign.method.title" = "Signing Method";
 "sign.method.appleID" = "Apple ID Signing";
 "sign.method.certificate" = "Certificate Signing";
 "sign.stage.auth" = "Signing in to Apple ID…";
@@ -33,21 +53,33 @@
 "sign.stage.failed" = "Failed";
 "sign.twofa.placeholder" = "6-digit code";
 "sign.twofa.confirm" = "Confirm";
+"sign.twofa.hint" = "Enter the 6-digit code from your trusted device";
+"sign.twofa.sms" = "Code sent to trusted number: ";
 "sign.cert.importP12" = "Import certificate (.p12)";
 "sign.cert.importProvision" = "Import profile (.mobileprovision)";
 "sign.cert.password" = "Certificate password (optional)";
+"sign.cert.select" = "Choose certificate & profile";
+"sign.cert.hint" = "Certificate signing needs both a .p12 and a .mobileprovision.";
 
 "jit.method.title" = "JIT Method";
-"jit.method.builtin" = "Built-in StikJIT (recommended)";
-"jit.method.stikdebug" = "StikDebug handoff";
+"jit.method.builtin" = "Built-in StikDebug (just import pairing file)";
 "jit.method.wait" = "Wait for debugger";
 "jit.enable" = "Enable JIT";
 "jit.enabling" = "Enabling JIT…";
+"jit.launchingAU" = "Launching Among Us…";
 "jit.txm.present" = "TXM: Present";
 "jit.txm.absent" = "TXM: Not Present";
 "jit.txm.unknown" = "TXM: Unknown";
 "jit.pairing.import" = "Import pairing file";
 "jit.pairing.missing" = "Import a pairing file first";
+"jit.pairing.title" = "Pairing file";
+"jit.pairing.hint" = "StikDebug only needs this one config file. AUML's built-in feature enables JIT directly — no app switching.";
+"jit.pairing.guide" = "How to get a pairing file";
+"jit.pairing.step1" = "1. Pair your device with AltStore/SideStore on a Mac to get pairingFile.plist";
+"jit.pairing.step2" = "2. Move it into this app's Documents via Files / AFC";
+"jit.pairing.step3" = "3. Select it here — content stays on this device only";
+"jit.pairing.ok" = "Pairing file imported";
+"jit.pairing.fail" = "Failed to import pairing file";
 
 "settings.title" = "Settings";
 "settings.language" = "Language";
@@ -58,18 +90,15 @@
 "settings.version" = "Version";
 
 "error.noTaskAllow" = "App lacks get-task-allow. Re-sign with your own certificate.";
-"error.noStikDebug" = "StikDebug not installed. Sideload it first, or use Built-in StikJIT.";
+"error.noStikDebug" = "StikDebug not installed.";
 "error.scriptMissing" = "Nebula script not found";
 "error.jitFailed" = "Failed to enable JIT";
 "error.signFailed" = "Signing failed";
+"error.needsLogin" = "Please sign in to Apple ID first";
+"error.coreMissing" = "Backend core not integrated";
+"error.invalidCredential" = "Invalid credential";
 
 "common.ok" = "OK";
 "common.cancel" = "Cancel";
 "common.retry" = "Retry";
 "common.launch" = "Launch game";
-
-"sign.method.title" = "Signing Method";
-
-"install.injecting" = "Injecting loader dylib…";
-"install.importIPA" = "Import IPA";
-"install.importDylib" = "Import loader dylib";

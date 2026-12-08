@@ -1,31 +1,30 @@
-//  NebulaLauncher/Sources/Signing/SigningService.swift
+//  AUML/Sources/Signing/SigningService.swift
 //  两条签名路径的统一抽象（用户要求：Apple ID 签名 + 证书签名都要）。
 //
 //  底层 Rust core：SideStore/apple-private-apis (MPL-2.0)
 //    - omnisette              生成 anisette 设备认证数据
-//    - icloud-auth            GrandSlam SRP-6a + 2FA 登录
+//    - icloud-auth            GrandSlam SRP-6a + 2FA
 //    - apple-dev-apis         注册设备 / 建证书 / 生成 provisioning profile
-//    - apple-codesign-wrapper 封装 apple-codesign 重签 IPA
-//  两方案共用最后 codesign 一步，区别只在证书从哪来。
+//    - apple-codesign-wrapper 重签 IPA
+//  该 core 不在本仓库；默认实现明确报「未接入」，拿到 core 后替换 AppSigner 内部即可。
 
 import Foundation
 
 /// 签名凭证来源：两条路径
 public enum SigningCredential {
-    /// 路径 A：Apple ID 免费证书（App 内登录 + 2FA，动态签发证书/profile）
-    case appleID
+    /// 路径 A：Apple ID 免费证书（与下载共用 AppleIDSession 的会话）
+    case appleID(session: AppleSession)
     /// 路径 B：用户自带证书（导入 .p12 + .mobileprovision）
     case certificate(p12: URL, provision: URL, password: String?)
 }
 
 public struct SigningAccount: Codable {
     public let email: String
-    /// 只存会话 token，绝不存密码。
     public var sessionToken: String?
     public init(email: String) { self.email = email }
 }
 
-/// 签名进度（本地化 key 在 UI 层映射）
+/// 签名进度
 public enum SigningStage: Sendable {
     case authenticating
     case twoFactorRequired
@@ -52,14 +51,8 @@ public enum SigningStage: Sendable {
     }
 }
 
-/// 签名服务协议：两个实现（AppleIDSigner / CertificateSigner）+ 一个 Rust FFI 适配层。
+/// 签名服务协议
 public protocol SigningService {
-    /// 用给定凭证给 IPA 重签，返回签名后 IPA 的 URL。
-    /// - Parameters:
-    ///   - ipa: 待签 IPA（已下载且已解密）
-    ///   - credential: 凭证来源
-    ///   - bundleID: 目标 bundle id（AU 的原始 bundle id，保持一致以保留联机）
-    ///   - progress: 进度回调（在主线程更新 UI）
     func sign(
         ipa: URL,
         credential: SigningCredential,
@@ -68,7 +61,6 @@ public protocol SigningService {
     ) async throws -> URL
 }
 
-/// 签名错误
 public enum SigningError: LocalizedError {
     case invalidCredential(String)
     case appleAuthFailed(String)

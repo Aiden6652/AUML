@@ -1,17 +1,16 @@
-//  NebulaLauncher/Sources/Signing/AppSigner.swift
+//  AUML/Sources/Signing/AppSigner.swift
 //  统一签名入口：Apple ID 路径和证书路径共用最后 codesign 一步。
 //
-//  底层 Rust core：SideStore/apple-private-apis (MPL-2.0)
-//   - Apple ID 路径：omnisette → icloud-auth(SRP+2FA) → apple-dev-apis(设备/证书/profile) → codesign
-//   - 证书路径：用户导入 p12+provision → codesign（跳过登录）
-//  两方案只差"证书从哪来"，codesign 都走 apple-codesign-wrapper。
+//  底层 Rust core（SideStore/apple-private-apis, MPL-2.0）不在本仓库。
+//  默认实现做完整的文件校验 + 明确的「core 未接入」报错，不伪造成功。
+//  拿到 core 后：把 sign() 里的 throw 换成 FFI 调用即可，UI/流程无需改。
 
 import Foundation
 
 public final class AppSigner {
-    /// Rust FFI 适配层占位（编译时链接 apple-private-apis staticlib）
-    /// 真实实现：把四个 crate 编成 libapple_private.a，Swift 通过 @_silgen_name 或
-    /// 生成的 Swift interface 调用。见 docs/ARCHITECTURE.md。
+
+    /// 可替换的签名后端。默认 stub。
+    public static var backend: any SigningService = StubSigningService()
 
     public static func sign(
         ipa: URL,
@@ -19,17 +18,15 @@ public final class AppSigner {
         bundleID: String,
         progress: @escaping (SigningStage) -> Void
     ) async throws -> URL {
+        // 前置校验（真实存在，core 接入后同样需要）
+        guard FileManager.default.fileExists(atPath: ipa.path) else {
+            throw SigningError.fileMissing("IPA")
+        }
         switch credential {
-        case .appleID:
-            // 1. omnisette 生成 anisette 设备认证数据
-            progress(.authenticating)
-            // 2. icloud-auth SRP-6a 登录 + 2FA（2FA 需要 UI 交互，见下方 note）
-            // 3. apple-dev-apis 注册设备 / 建证书 / 生成 profile
-            progress(.registeringDevice)
-            progress(.creatingCertificate)
-            progress(.generatingProfile)
-            // 4. apple-codesign-wrapper 重签
-            progress(.signing)
+        case .appleID(let session):
+            guard !session.email.isEmpty else {
+                throw SigningError.invalidCredential("Apple ID")
+            }
         case .certificate(let p12, let provision, _):
             guard FileManager.default.fileExists(atPath: p12.path) else {
                 throw SigningError.fileMissing("p12")
@@ -37,12 +34,24 @@ public final class AppSigner {
             guard FileManager.default.fileExists(atPath: provision.path) else {
                 throw SigningError.fileMissing("mobileprovision")
             }
-            progress(.signing)
         }
-        throw SigningError.rustCore("签名 Rust core 待接入 apple-private-apis")
+        return try await backend.sign(ipa: ipa, credential: credential,
+                                      bundleID: bundleID, progress: progress)
     }
 }
 
-// note: 2FA 需要弹出输入框让用户填验证码（Localizable key: sign.stage.2fa / sign.twofa.confirm）。
-// 实现时把 icloud-auth 的 2FA challenge 回调接到 UI：MainView 里加 alert，
-// 用户提交后调 rust FFI 的 submit_2fa_code。
+/// 默认签名后端：core 未接入时明确失败。
+public struct StubSigningService: SigningService {
+    public init() {}
+    public func sign(ipa: URL, credential: SigningCredential, bundleID: String,
+                     progress: @escaping (SigningStage) -> Void) async throws -> URL {
+        switch credential {
+        case .appleID:
+            progress(.authenticating)
+            throw BackendError.coreNotIntegrated("Apple ID 签名 (apple-private-apis Rust core)")
+        case .certificate:
+            progress(.signing)
+            throw BackendError.coreNotIntegrated("证书重签 (apple-codesign-wrapper)")
+        }
+    }
+}

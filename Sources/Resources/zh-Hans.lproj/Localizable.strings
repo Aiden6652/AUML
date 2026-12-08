@@ -13,16 +13,39 @@
 "main.log" = "运行日志";
 "main.clearLog" = "清空日志";
 
+/* 来源 */
+"source.title" = "IPA 来源";
+"source.download" = "选版本下载";
+"source.local" = "使用已导入 IPA";
+
 /* 安装 */
 "install.download" = "下载 Among Us";
 "install.decrypt" = "解密 IPA";
 "install.sign" = "签名并安装";
 "install.downloading" = "正在下载…";
 "install.decrypting" = "正在解密（不越狱）…";
+"install.injecting" = "正在注入加载器…";
 "install.installing" = "正在安装…";
 "install.done" = "安装完成";
+"install.importIPA" = "导入 IPA";
+"install.importDylib" = "导入加载器 dylib";
+"install.dylib.hint" = "NOS 的 libnebula_standard.dylib，由你自行导入，不随 App 分发。";
+"install.ipa.hint" = "选择已下载/已解密的 Among Us IPA。";
+
+/* Apple ID 登录（签名 + 下载共用） */
+"auth.title" = "登录 Apple ID";
+"auth.password" = "密码";
+"auth.signin" = "登录";
+"auth.privacy" = "密码只在登录瞬间使用，不保存、不写日志。会话仅用于下载已购应用与免费签名。";
+
+/* 版本选择 */
+"version.title" = "选择版本";
+"version.pick" = "选择要下载的版本";
+"version.reload" = "刷新";
+"version.empty" = "还没有版本列表，请先登录 Apple ID 并刷新";
 
 /* 签名 */
+"sign.method.title" = "签名方式";
 "sign.method.appleID" = "Apple ID 签名";
 "sign.method.certificate" = "证书签名";
 "sign.stage.auth" = "正在登录 Apple ID…";
@@ -36,22 +59,34 @@
 "sign.stage.failed" = "失败";
 "sign.twofa.placeholder" = "6 位验证码";
 "sign.twofa.confirm" = "确认";
+"sign.twofa.hint" = "输入受信任设备上的 6 位验证码";
+"sign.twofa.sms" = "已向受信任号码发送短信验证码：";
 "sign.cert.importP12" = "导入证书 (.p12)";
 "sign.cert.importProvision" = "导入描述文件 (.mobileprovision)";
 "sign.cert.password" = "证书密码（可选）";
+"sign.cert.select" = "选择证书与描述文件";
+"sign.cert.hint" = "证书签名需选择 .p12 和 .mobileprovision 两个文件。";
 
-/* JIT */
+/* JIT（StikDebug 内置） */
 "jit.method.title" = "JIT 方式";
-"jit.method.builtin" = "内置 StikJIT（推荐）";
-"jit.method.stikdebug" = "StikDebug 跳转";
+"jit.method.builtin" = "内置 StikDebug（导入配对文件即用）";
 "jit.method.wait" = "等待调试器";
 "jit.enable" = "开启 JIT";
 "jit.enabling" = "正在开启 JIT…";
+"jit.launchingAU" = "正在启动 Among Us…";
 "jit.txm.present" = "TXM：支持";
 "jit.txm.absent" = "TXM：不支持";
 "jit.txm.unknown" = "TXM：未知";
 "jit.pairing.import" = "导入配对文件";
 "jit.pairing.missing" = "请先导入配对文件";
+"jit.pairing.title" = "配对文件";
+"jit.pairing.hint" = "StikDebug 只需要这一个配置文件；导入后 AUML 内置功能直接开 JIT，不用跳转 App。";
+"jit.pairing.guide" = "如何获取配对文件";
+"jit.pairing.step1" = "1. 在 Mac 上用 AltStore/SideStore 配对设备，得到 pairingFile.plist";
+"jit.pairing.step2" = "2. 通过文件 App / AFC 把该文件放到此 App 的 Documents";
+"jit.pairing.step3" = "3. 在这里选择它，内容只存在本机";
+"jit.pairing.ok" = "配对文件已导入";
+"jit.pairing.fail" = "配对文件导入失败";
 
 /* 设置 */
 "settings.title" = "设置";
@@ -64,19 +99,16 @@
 
 /* 错误 */
 "error.noTaskAllow" = "App 缺少 get-task-allow 权限，请用自有证书重签。";
-"error.noStikDebug" = "未安装 StikDebug，请侧载后再试，或改用内置 StikJIT。";
+"error.noStikDebug" = "未安装 StikDebug。";
 "error.scriptMissing" = "找不到 Nebula 脚本";
 "error.jitFailed" = "JIT 开启失败";
 "error.signFailed" = "签名失败";
+"error.needsLogin" = "请先登录 Apple ID";
+"error.coreMissing" = "后端 core 未接入";
+"error.invalidCredential" = "凭证无效";
 
 /* 通用 */
 "common.ok" = "好";
 "common.cancel" = "取消";
 "common.retry" = "重试";
 "common.launch" = "启动游戏";
-
-"sign.method.title" = "签名方式";
-
-"install.injecting" = "正在注入加载器…";
-"install.importIPA" = "导入 IPA";
-"install.importDylib" = "导入加载器 dylib";

@@ -12,14 +12,34 @@
 "main.log" = "실행 로그";
 "main.clearLog" = "로그 지우기";
 
+"source.title" = "IPA 출처";
+"source.download" = "버전 선택";
+"source.local" = "가져온 IPA 사용";
+
 "install.download" = "Among Us 다운로드";
 "install.decrypt" = "IPA 복호화";
 "install.sign" = "서명 및 설치";
 "install.downloading" = "다운로드 중…";
 "install.decrypting" = "복호화 중 (탈옥 불필요)…";
+"install.injecting" = "로더 dylib 주입 중…";
 "install.installing" = "설치 중…";
 "install.done" = "설치 완료";
+"install.importIPA" = "IPA 가져오기";
+"install.importDylib" = "로더 dylib 가져오기";
+"install.dylib.hint" = "NOS의 libnebula_standard.dylib입니다. 직접 가져오며 앱에 포함되지 않습니다.";
+"install.ipa.hint" = "다운로드/복호화한 Among Us IPA를 선택하세요.";
 
+"auth.title" = "Apple ID 로그인";
+"auth.password" = "비밀번호";
+"auth.signin" = "로그인";
+"auth.privacy" = "비밀번호는 로그인 시에만 사용되며 저장하거나 기록하지 않습니다. 세션은 구매 앱 다운로드와 무료 서명에만 사용됩니다.";
+
+"version.title" = "버전 선택";
+"version.pick" = "다운로드할 버전을 선택하세요";
+"version.reload" = "새로고침";
+"version.empty" = "버전 목록이 없습니다. Apple ID로 로그인 후 새로고침하세요";
+
+"sign.method.title" = "서명 방식";
 "sign.method.appleID" = "Apple ID 서명";
 "sign.method.certificate" = "인증서 서명";
 "sign.stage.auth" = "Apple ID 로그인 중…";
@@ -33,21 +53,33 @@
 "sign.stage.failed" = "실패";
 "sign.twofa.placeholder" = "6자리 코드";
 "sign.twofa.confirm" = "확인";
+"sign.twofa.hint" = "신뢰할 수 있는 기기의 6자리 코드를 입력하세요";
+"sign.twofa.sms" = "신뢰할 수 있는 번호로 코드를 보냈습니다: ";
 "sign.cert.importP12" = "인증서 가져오기 (.p12)";
 "sign.cert.importProvision" = "프로필 가져오기 (.mobileprovision)";
 "sign.cert.password" = "인증서 비밀번호 (선택)";
+"sign.cert.select" = "인증서 및 프로필 선택";
+"sign.cert.hint" = "인증서 서명에는 .p12와 .mobileprovision 파일이 모두 필요합니다.";
 
 "jit.method.title" = "JIT 방식";
-"jit.method.builtin" = "내장 StikJIT (권장)";
-"jit.method.stikdebug" = "StikDebug 전환";
+"jit.method.builtin" = "내장 StikDebug (페어링 파일만 가져오면 됨)";
 "jit.method.wait" = "디버거 대기";
 "jit.enable" = "JIT 활성화";
 "jit.enabling" = "JIT 활성화 중…";
+"jit.launchingAU" = "Among Us 실행 중…";
 "jit.txm.present" = "TXM: 있음";
 "jit.txm.absent" = "TXM: 없음";
 "jit.txm.unknown" = "TXM: 알 수 없음";
 "jit.pairing.import" = "페어링 파일 가져오기";
 "jit.pairing.missing" = "먼저 페어링 파일을 가져오세요";
+"jit.pairing.title" = "페어링 파일";
+"jit.pairing.hint" = "StikDebug에는 이 설정 파일 하나만 필요합니다. AUML 내장 기능이 앱 전환 없이 JIT를 활성화합니다.";
+"jit.pairing.guide" = "페어링 파일 얻는 방법";
+"jit.pairing.step1" = "1. Mac에서 AltStore/SideStore로 기기를 페어링해 pairingFile.plist를 얻으세요";
+"jit.pairing.step2" = "2. 파일 앱/AFC로 이 앱의 Documents에 넣으세요";
+"jit.pairing.step3" = "3. 여기에서 선택하세요. 내용은 이 기기에만 저장됩니다";
+"jit.pairing.ok" = "페어링 파일을 가져왔습니다";
+"jit.pairing.fail" = "페어링 파일 가져오기 실패";
 
 "settings.title" = "설정";
 "settings.language" = "언어";
@@ -58,18 +90,15 @@
 "settings.version" = "버전";
 
 "error.noTaskAllow" = "앱에 get-task-allow 권한이 없습니다. 직접 서명하세요.";
-"error.noStikDebug" = "StikDebug가 설치되지 않았습니다. 사이드로드하거나 내장 StikJIT를 사용하세요.";
+"error.noStikDebug" = "StikDebug가 설치되지 않았습니다.";
 "error.scriptMissing" = "Nebula 스크립트를 찾을 수 없습니다";
 "error.jitFailed" = "JIT 활성화 실패";
 "error.signFailed" = "서명 실패";
+"error.needsLogin" = "먼저 Apple ID로 로그인하세요";
+"error.coreMissing" = "백엔드 코어가 연결되지 않았습니다";
+"error.invalidCredential" = "잘못된 인증 정보";
 
 "common.ok" = "확인";
 "common.cancel" = "취소";
 "common.retry" = "다시 시도";
 "common.launch" = "게임 실행";
-
-"sign.method.title" = "서명 방식";
-
-"install.injecting" = "로더 주입 중…";
-"install.importIPA" = "IPA 가져오기";
-"install.importDylib" = "로더 dylib 가져오기";

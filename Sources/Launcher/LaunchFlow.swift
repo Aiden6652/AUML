@@ -1,30 +1,52 @@
-//  NebulaLauncher/Sources/Launcher/LaunchFlow.swift
-//  一键流程编排：下载 → 解密 → 签名安装 → 开 JIT → 启动 AU。
-//  这里只做状态机骨架；各步骤实现在 Signing/IPA/JIT 模块。
+//  AUML/Sources/Launcher/LaunchFlow.swift
+//  一键流程编排：选版本 → 登录 → 下载 → 解密 → 注入 loader → 签名安装 → JIT → 启动 AU。
+//  后端 core（App Store 下载 / Apple ID 签名 / 原生安装）通过协议注入，
+//  默认实现明确报「未接入」，UI 与流程本身全部真实可用。
 
 import Foundation
 import SwiftUI
 
 @MainActor
 final class LaunchFlow: ObservableObject {
+
+    static let auBundleID = "com.innersloth.spacemafia"
+
+    // MARK: 用户选择 / 导入
     @Published var stage: FlowStage = .idle
     @Published var log: [String] = []
     @Published var signingMethod: SigningMethod = .appleID
     @Published var jitMethod: JITMethod = .builtInStikJIT
-    /// 用户导入的 loader dylib（NOS 的 libnebula_standard.dylib）。不随 App 分发，用户自行导入。
-    @Published var loaderDylibURL: URL?
+    @Published var source: IPASource = .download
+
+    @Published var loaderDylibURL: URL?        // NOS loader dylib，用户导入
+    @Published var importedIPAURL: URL?        // 「导入 IPA」模式
+    @Published var selectedVersion: AUVersion? // 「选版本下载」模式
+    @Published var pairingFileURL: URL?        // StikDebug 内置：配对文件
+    @Published var p12URL: URL?                // 证书签名
+    @Published var provisionURL: URL?
+    @Published var certPassword: String = ""
+    @Published var auExecutableName: String = "Among Us" // sysctl 查 PID 用
+
+    // sheet 开关
+    @Published var showLogin = false
+    @Published var showVersionPicker = false
+    @Published var showCertImport = false
+    @Published var showPairingImport = false
+    @Published var showLoaderImport = false
+    @Published var showIPAImport = false
 
     enum FlowStage: Equatable {
         case idle
         case downloading, decrypting, injecting, signing, installing
-        case enablingJIT
+        case launchingAU, enablingJIT
         case readyToLaunch
         case launching
         case failed(String)
 
         var isBusy: Bool {
             switch self {
-            case .downloading, .decrypting, .injecting, .signing, .installing, .enablingJIT, .launching: return true
+            case .downloading, .decrypting, .injecting, .signing, .installing,
+                 .launchingAU, .enablingJIT, .launching: return true
             default: return false
             }
         }
@@ -42,6 +64,18 @@ final class LaunchFlow: ObservableObject {
         }
     }
 
+    enum IPASource: String, CaseIterable, Identifiable {
+        case download = "下载"
+        case local = "导入 IPA"
+        var id: String { rawValue }
+        var labelKey: String {
+            switch self {
+            case .download: return "source.download"
+            case .local: return "install.importIPA"
+            }
+        }
+    }
+
     func appendLog(_ s: String) {
         log.append(s)
         if log.count > 400 { log.removeFirst(log.count - 400) }
@@ -49,57 +83,157 @@ final class LaunchFlow: ObservableObject {
 
     func clearLog() { log.removeAll() }
 
-    /// 完整一键流程（骨架，逐步接真实实现）
+    /// 入口：先确保前置条件齐了，再跑整条链。
     func runFullFlow() async {
         guard !stage.isBusy else { return }
-        do {
-            // 1. 下载 AU IPA
-            stage = .downloading
-            appendLog(L("install.downloading"))
-            let encryptedIPA = try await IPAProvider.shared.downloadAmongUs { s in self.appendLog(s) }
 
-            // 2. 未越狱解密（FairPlayCore）
-            stage = .decrypting
-            self.appendLog(L("install.decrypting"))
-            let decryptedIPA = try await IPAProvider.shared.decrypt(encryptedIPA) { s in self.appendLog(s) }
-
-            // 3. 注入 loader dylib（不算改 IPA，用户确认）
-            stage = .injecting
-            self.appendLog(L("install.injecting"))
-            guard let loader = loaderDylibURL else {
-                throw SigningError.fileMissing("loader dylib 未导入")
+        // 前置校验（在起任何异步之前，给用户明确提示）
+        guard loaderDylibURL != nil else {
+            stage = .failed(L("install.importDylib"))
+            appendLog("✗ \(L("install.importDylib"))")
+            return
+        }
+        guard pairingFileURL != nil else {
+            stage = .failed(L("jit.pairing.missing"))
+            appendLog("✗ \(L("jit.pairing.missing"))")
+            return
+        }
+        if case .download = source {
+            guard AppleIDSession.shared.currentSession != nil else {
+                showLogin = true
+                stage = .failed(L("error.needsLogin"))
+                appendLog("✗ \(L("error.needsLogin"))")
+                return
             }
+            guard selectedVersion != nil else {
+                showVersionPicker = true
+                stage = .failed(L("version.pick"))
+                appendLog("✗ \(L("version.pick"))")
+                return
+            }
+        }
+        if case .local = source {
+            guard importedIPAURL != nil else {
+                stage = .failed(L("install.importIPA"))
+                appendLog("✗ \(L("install.importIPA"))")
+                return
+            }
+        }
+        if case .certificate = signingMethod {
+            guard p12URL != nil, provisionURL != nil else {
+                showCertImport = true
+                stage = .failed(L("sign.cert.hint"))
+                return
+            }
+        }
+
+        do {
+            // 1. 拿加密 IPA
+            stage = .downloading
+            let encryptedIPA: URL
+            switch source {
+            case .download:
+                appendLog(L("install.downloading"))
+                guard let v = selectedVersion, let sess = AppleIDSession.shared.currentSession else {
+                    throw BackendError.needsLogin
+                }
+                encryptedIPA = try await AppleIDSession.shared.backend.download(version: v, session: sess) { [weak self] s in
+                    Task { @MainActor in self?.appendLog(s) }
+                }
+            case .local:
+                appendLog(L("source.local"))
+                encryptedIPA = importedIPAURL!
+            }
+
+            // 2. 未越狱解密（FairPlayCore，纯 C 已编进 App）
+            stage = .decrypting
+            appendLog(L("install.decrypting"))
+            let decryptedIPA = try await IPAProvider.shared.decrypt(encryptedIPA) { [weak self] s in
+                Task { @MainActor in self?.appendLog(s) }
+            }
+
+            // 3. 注入 loader dylib（LC_LOAD_DYLIB，用户确认不算改 IPA）
+            stage = .injecting
+            appendLog(L("install.injecting"))
             let injectedIPA = try await IPAProvider.shared.injectLoader(
                 ipa: decryptedIPA,
-                loaderDylib: loader,
-                progress: { s in self.appendLog(s) }
+                loaderDylib: loaderDylibURL!,
+                progress: { [weak self] s in Task { @MainActor in self?.appendLog(s) } }
             )
 
-            // 4. 签名 + 安装
+            // 4. 签名
             stage = .signing
+            appendLog(L("sign.stage.signing"))
             let credential: SigningCredential
             switch signingMethod {
-            case .appleID: credential = .appleID
+            case .appleID:
+                guard let sess = AppleIDSession.shared.currentSession else { throw BackendError.needsLogin }
+                credential = .appleID(session: sess)
             case .certificate:
-                // 真实实现里从文件选择器拿 p12/provision；这里用占位错误提示
-                appendLog(L("sign.cert.importP12"))
-                throw SigningError.invalidCredential("未选择证书文件")
+                credential = .certificate(p12: p12URL!, provision: provisionURL!, password: certPassword)
             }
             let signedIPA = try await AppSigner.sign(
                 ipa: injectedIPA,
                 credential: credential,
-                bundleID: "com.innersloth.spacemafia",
-                progress: { s in self.appendLog(L(s.localizationKey)) }
+                bundleID: Self.auBundleID, // 保留原 bundle id → 保住 PC 联机
+                progress: { [weak self] s in Task { @MainActor in self?.appendLog(L(s.localizationKey)) } }
             )
-            stage = .installing
-            try await InstallService.install(signedIPA) { s in self.appendLog(s) }
 
-            // 4. 开 JIT（StikJIT 内置 / StikDebug 跳转 / 等调试器）
+            // 5. 原生安装
+            stage = .installing
+            appendLog(L("install.installing"))
+            try await InstallService.install(signedIPA) { [weak self] s in
+                Task { @MainActor in self?.appendLog(s) }
+            }
+
+            // 6. 启动 AU 并拿 PID
+            stage = .launchingAU
+            appendLog(L("jit.launchingAU"))
+            guard ProcessLauncher.open(bundleID: Self.auBundleID) else {
+                throw LauncherError.openFailed(Self.auBundleID)
+            }
+            guard let pid = await ProcessLauncher.waitForPID(
+                executableContains: auExecutableName,
+                log: { s in Task { @MainActor in self.appendLog(s) } }
+            ) else {
+                throw LauncherError.processNotFound(auExecutableName)
+            }
+            appendLog("AU PID = \(pid)")
+
+            // 7. 开 JIT（内置 StikJIT / 等调试器）
             stage = .enablingJIT
             appendLog(L("jit.enabling"))
-            // 见 JITMethodRouter；targetPID 视启动模式而定
+            guard let scriptURL = Bundle.main.url(forResource: "nebula-universal", withExtension: "js") else {
+                throw JITError.scriptMissing
+            }
+            let jitOK = await withCheckedContinuation { (cont: CheckedContinuation<Bool, Never>) in
+                let r = JITMethodRouter.shared.route(
+                    method: jitMethod,
+                    targetPID: pid,
+                    pairingFile: pairingFileURL!,
+                    nebulaScriptURL: scriptURL,
+                    onLog: { s in Task { @MainActor in self.appendLog(s) } },
+                    onFinish: { result in
+                        switch result {
+                        case .success(let stages):
+                            Task { @MainActor in stages.forEach { self.appendLog("✓ \($0)") } }
+                            cont.resume(returning: true)
+                        case .failure(let msg):
+                            Task { @MainActor in self.appendLog("✗ \(msg)") }
+                            cont.resume(returning: false)
+                        }
+                    }
+                )
+                if case .failure(let msg) = r {
+                    Task { @MainActor in self.appendLog("✗ \(msg)") }
+                    cont.resume(returning: false)
+                } else if case .waitForDebugger = jitMethod {
+                    // 等待调试器是「发起即返回」，不阻塞流程
+                    cont.resume(returning: true)
+                }
+            }
+            guard jitOK else { throw JITRouteError.failed }
 
-            // 5. 就绪，等用户点启动
             stage = .readyToLaunch
             appendLog(L("install.done"))
         } catch {
@@ -107,4 +241,9 @@ final class LaunchFlow: ObservableObject {
             appendLog("✗ \(error.localizedDescription)")
         }
     }
+}
+
+public enum JITRouteError: LocalizedError {
+    case failed
+    public var errorDescription: String? { "JIT 开启失败" }
 }
