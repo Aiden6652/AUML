@@ -30,11 +30,11 @@ public final class ProcessLauncher {
 
     /// 用私有 API 通过 SpringBoard 启动 App（侧载 App 可用）。
     public static func open(bundleID: String) -> Bool {
-        guard let cls: AnyObject = NSClassFromString("LSApplicationWorkspace") else { return false }
+        guard let cls = NSClassFromString("LSApplicationWorkspace") else { return false }
         let defaultSel = NSSelectorFromString("defaultWorkspace")
         // 类方法 +（id）defaultWorkspace
         guard let classMethod = class_getClassMethod(cls, defaultSel) else { return false }
-        typealias ClassFn = @convention(c) (AnyObject, Selector) -> Unmanaged<AnyObject>
+        typealias ClassFn = @convention(c) (AnyClass, Selector) -> Unmanaged<AnyObject>
         let classImpl = unsafeBitCast(method_getImplementation(classMethod), to: ClassFn.self)
         let workspace = classImpl(cls, defaultSel).takeUnretainedValue()
 

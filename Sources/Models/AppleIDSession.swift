@@ -164,10 +164,8 @@ public final class AppleIDSession: ObservableObject {
         appendLog("正在获取可下载的版本…")
         do {
             let list = try await backend.listVersions(session: session)
-            await performOnMain {
-                self.versions = list
-                if self.selectedVersion == nil { self.selectedVersion = list.first }
-            }
+            self.versions = list
+            if self.selectedVersion == nil { self.selectedVersion = list.first }
             appendLog("找到 \(list.count) 个版本")
         } catch {
             appendLog("✗ 版本列表：\(error.localizedDescription)")
