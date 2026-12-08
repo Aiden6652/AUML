@@ -15,12 +15,11 @@ struct HomeView: View {
                 VStack(spacing: 20) {
                     brandHeader
                     stepProgress
-                    launchCard
                     readinessCard
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
-                .padding(.bottom, 28)
+                .padding(.bottom, 16)
             }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -111,45 +110,6 @@ struct HomeView: View {
         }
     }
     private var step3Done: Bool { flow.stage == .launching }
-
-    // MARK: 主启动按钮
-    private var launchCard: some View {
-        VStack(spacing: 12) {
-            AUPrimaryButton(
-                title: flow.stage.isBusy ? L("main.status.busy") :
-                       (flow.stage == .readyToLaunch ? L("common.launch") : L("home.start")),
-                subtitle: flow.stage.isBusy ? currentStageText : L("home.start.sub"),
-                systemImage: flow.stage == .readyToLaunch ? "play.fill" : "bolt.fill",
-                busy: flow.stage.isBusy,
-                enabled: true
-            ) {
-                Task { await flow.runFullFlow() }
-            }
-
-            if case .failed(let msg) = flow.stage {
-                HStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                    Text(msg).font(.caption).lineLimit(2)
-                }
-                .foregroundStyle(AUTheme.danger)
-                .padding(.horizontal, 4)
-            }
-        }
-    }
-
-    private var currentStageText: String {
-        switch flow.stage {
-        case .downloading: return L("install.downloading")
-        case .decrypting: return L("install.decrypting")
-        case .injecting: return L("install.injecting")
-        case .signing: return L("sign.stage.signing")
-        case .installing: return L("install.installing")
-        case .launchingAU: return L("jit.launchingAU")
-        case .enablingJIT: return L("jit.enabling")
-        case .launching: return L("common.launch")
-        default: return ""
-        }
-    }
 
     // MARK: 就绪状态概览
     private var readinessCard: some View {

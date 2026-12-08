@@ -1,5 +1,6 @@
 //  NebulaLauncher/Sources/App/MainView.swift
-//  主界面：Starlight 风格 —— 底部 Tab（首页 / 配置 / 日志 / 设置）。
+//  主界面：Starlight 风格 —— 底部 Tab（首页 / 配置 / 日志）。
+//  启动按钮常驻屏幕最下方（LaunchDock，TabBar 上方），三个 Tab 都可见。
 //  所有 sheet 统一挂在这里，子页只负责展示与触发。
 
 import SwiftUI
@@ -14,15 +15,15 @@ struct MainView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            HomeView(flow: flow)
+            dockified(HomeView(flow: flow))
                 .tabItem { Label(L("tab.home"), systemImage: "house.fill") }
                 .tag(Tab.home)
 
-            SetupView(flow: flow)
+            dockified(SetupView(flow: flow))
                 .tabItem { Label(L("tab.setup"), systemImage: "slider.horizontal.3") }
                 .tag(Tab.setup)
 
-            LogView(flow: flow)
+            dockified(LogView(flow: flow))
                 .tabItem { Label(L("main.log"), systemImage: "doc.text.magnifyingglass") }
                 .tag(Tab.log)
         }
@@ -39,6 +40,15 @@ struct MainView: View {
         .sheet(isPresented: $flow.showIPAImport) { IPAImportView(flow: flow) }
         // 让子页能打开设置
         .environment(\.aumodOpenSettings, Binding(get: { showSettings }, set: { showSettings = $0 }))
+    }
+
+    // 给每个 Tab 内容底部挂启动栏（在 TabBar 上方，不遮挡滚动内容）
+    @ViewBuilder
+    private func dockified<V: View>(_ content: V) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                LaunchDock(flow: flow)
+            }
     }
 }
 
