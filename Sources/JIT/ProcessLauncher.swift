@@ -7,6 +7,7 @@
 import Foundation
 #if canImport(Darwin)
 import Darwin
+import ObjectiveC
 #endif
 
 #if canImport(UIKit)
@@ -29,16 +30,18 @@ public final class ProcessLauncher {
 
     /// 用私有 API 通过 SpringBoard 启动 App（侧载 App 可用）。
     public static func open(bundleID: String) -> Bool {
-        guard let cls = NSClassFromString("LSApplicationWorkspace"),
-              let workspace = cls.perform(NSSelectorFromString("defaultWorkspace"))?.takeUnretainedValue() else {
-            return false
-        }
+        guard let cls: AnyObject = NSClassFromString("LSApplicationWorkspace") else { return false }
+        let defaultSel = NSSelectorFromString("defaultWorkspace")
+        // 类方法 +（id）defaultWorkspace
+        guard let classMethod = class_getClassMethod(cls, defaultSel) else { return false }
+        typealias ClassFn = @convention(c) (AnyObject, Selector) -> Unmanaged<AnyObject>
+        let classImpl = unsafeBitCast(method_getImplementation(classMethod), to: ClassFn.self)
+        let workspace = classImpl(cls, defaultSel).takeUnretainedValue()
+
         let sel = NSSelectorFromString("openApplicationWithBundleID:")
-        let method = class_getInstanceMethod(cls, sel)
-        guard let method else { return false }
-        typealias Fn = @convention(c) (Any?, Selector, String?) -> Bool
-        let imp = method_getImplementation(method)
-        let fn = unsafeBitCast(imp, to: Fn.self)
+        guard let method = class_getInstanceMethod(cls, sel) else { return false }
+        typealias Fn = @convention(c) (AnyObject, Selector, String?) -> Bool
+        let fn = unsafeBitCast(method_getImplementation(method), to: Fn.self)
         return fn(workspace, sel, bundleID)
     }
 
@@ -75,16 +78,19 @@ public final class ProcessLauncher {
     private static func allProcesses() -> [ProcInfo] {
         var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_ALL]
         var size: size_t = 0
-        let rc = mib.withUnsafeMutableBufferPointer { buf in
-            sysctl(buf.baseAddress, 3, nil, &size, nil, 0)
+        var rc: Int32 = -1
+        mib.withUnsafeMutableBufferPointer { buf in
+            rc = sysctl(buf.baseAddress, UInt32(mib.count), nil, &size, nil, 0)
         }
         guard rc == 0, size > 0 else { return [] }
 
         let count = size / MemoryLayout<kinfo_proc>.stride
         var procs = [kinfo_proc](repeating: kinfo_proc(), count: count)
-        let got = procs.withUnsafeMutableBytes { raw -> size_t in
-            mib.withUnsafeMutableBufferPointer { buf in
-                sysctl(buf.baseAddress, 3, raw.baseAddress, &size, nil, 0)
+        var got: Int32 = -1
+        mib.withUnsafeMutableBufferPointer { mibBuf in
+            procs.withUnsafeMutableBufferPointer { procBuf in
+                got = sysctl(mibBuf.baseAddress, UInt32(mib.count),
+                             procBuf.baseAddress, &size, nil, 0)
             }
         }
         guard got == 0 else { return [] }

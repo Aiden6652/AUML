@@ -36,7 +36,7 @@ public final class JITMethodRouter {
         pairingFile: URL,
         nebulaScriptURL: URL,
         onLog: @escaping @Sendable (String) -> Void,
-        onFinish: @escaping @Sendable (Result<[String], String>) -> Void
+        onFinish: @escaping @Sendable (Result<[String], Error>) -> Void
     ) -> JITRouteResult {
         guard hasGetTaskAllow() else {
             return .failure("App 缺少 get-task-allow entitlement，无法开 JIT。请用自有证书重签。")
@@ -68,7 +68,7 @@ public final class JITMethodRouter {
                 case .success(let stages):
                     onFinish(.success(stages))
                 case .failure(let msg):
-                    onFinish(.failure(msg))
+                    onFinish(.failure(JITRuntimeError(msg)))
                 }
             }
             return .launched
@@ -88,6 +88,12 @@ public final class JITMethodRouter {
         return r == 0 && (flags & UInt32(CS_GET_TASK_ALLOW)) != 0
         #endif
     }
+}
+
+public struct JITRuntimeError: LocalizedError {
+    public let msg: String
+    public init(_ msg: String) { self.msg = msg }
+    public var errorDescription: String? { msg }
 }
 
 /// 专用串行队列，保证 StikJIT 不被并发拆分

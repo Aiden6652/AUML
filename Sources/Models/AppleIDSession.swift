@@ -84,7 +84,7 @@ public final class AppleIDSession: ObservableObject {
     /// 后端可替换；默认 stub。
     public var backend: any AppleBackendProtocol = StubAppleBackend()
 
-    private var codeContinuation: CheckedContinuation<String, Error>?
+    private var codeContinuation: CheckedContinuation<Result<String, Error>, Never>?
     private var challenge: TwoFactorChallenge = .code
 
     private init() {}
@@ -104,13 +104,17 @@ public final class AppleIDSession: ObservableObject {
 
         let challengeHandler: @Sendable (TwoFactorChallenge) async -> String = { [weak self] ch in
             guard let self else { return "" }
-            await self.performOnMain {
-                self.challenge = ch
-                self.stage = .awaiting2FA(ch)
+            // 挂起，等 UI 调 submit2FA/cancel2FA 唤醒
+            let code: Result<String, Error> = await withCheckedContinuation { (cont: CheckedContinuation<Result<String, Error>, Never>) in
+                Task { @MainActor in
+                    self.challenge = ch
+                    self.stage = .awaiting2FA(ch)
+                    self.codeContinuation = cont
+                }
             }
-            // 挂起，等 UI 调 submit2FA
-            return await withCheckedThrowingContinuation { cont in
-                Task { @MainActor in self.codeContinuation = cont }
+            switch code {
+            case .success(let c): return c
+            case .failure: return ""
             }
         }
 
@@ -133,13 +137,13 @@ public final class AppleIDSession: ObservableObject {
         let cont = codeContinuation
         codeContinuation = nil
         stage = .signingIn
-        cont?.resume(returning: trimmed)
+        cont?.resume(returning: .success(trimmed))
     }
 
     public func cancel2FA() {
         let cont = codeContinuation
         codeContinuation = nil
-        cont?.resume(throwing: BackendError.cancelled)
+        cont?.resume(returning: .failure(BackendError.cancelled))
         stage = .signedOut
     }
 
@@ -172,8 +176,4 @@ public final class AppleIDSession: ObservableObject {
 
     /// 让签名流程也能拿到同一个会话句柄
     public var currentSession: AppleSession? { session }
-
-    private func performOnMain(_ block: @escaping @MainActor () -> Void) async {
-        await block()
-    }
 }
