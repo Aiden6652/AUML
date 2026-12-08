@@ -1,5 +1,6 @@
 //  AUML/Sources/App/FileImportViews.swift
 //  通用文件导入：loader dylib 与「导入 IPA」模式。
+//  统一用 .item 类型 + 沙箱持久化，避免文件变灰/选了读不到。
 
 import SwiftUI
 import UniformTypeIdentifiers
@@ -32,9 +33,16 @@ struct LoaderImportView: View {
                 ToolbarItem(placement: .topBarTrailing) { Button(L("common.ok")) { dismiss() } }
             }
             .fileImporter(isPresented: $picking,
-                          allowedContentTypes: [UTType(filenameExtension: "dylib") ?? .data],
+                          allowedContentTypes: FileImportStore.allowedTypes,
                           allowsMultipleSelection: false) { result in
-                if let url = try? result.get().first { flow.loaderDylibURL = url }
+                guard let url = try? result.get().first else { return }
+                do {
+                    let saved = try FileImportStore.persist(url, as: "loader.\(FileImportStore.ext(url))")
+                    flow.loaderDylibURL = saved
+                    flow.appendLog("✓ dylib: \(saved.lastPathComponent)")
+                } catch {
+                    flow.appendLog("✗ dylib: \(error.localizedDescription)")
+                }
             }
         }
     }
@@ -68,9 +76,16 @@ struct IPAImportView: View {
                 ToolbarItem(placement: .topBarTrailing) { Button(L("common.ok")) { dismiss() } }
             }
             .fileImporter(isPresented: $picking,
-                          allowedContentTypes: [UTType(filenameExtension: "ipa") ?? .archive],
+                          allowedContentTypes: FileImportStore.allowedTypes,
                           allowsMultipleSelection: false) { result in
-                if let url = try? result.get().first { flow.importedIPAURL = url }
+                guard let url = try? result.get().first else { return }
+                do {
+                    let saved = try FileImportStore.persist(url, as: "input.\(FileImportStore.ext(url))")
+                    flow.importedIPAURL = saved
+                    flow.appendLog("✓ IPA: \(saved.lastPathComponent)")
+                } catch {
+                    flow.appendLog("✗ IPA: \(error.localizedDescription)")
+                }
             }
         }
     }
