@@ -29,7 +29,7 @@ public final class IPAProvider {
     public func decrypt(_ encryptedIPA: URL, _ progress: @escaping (String) -> Void) async throws -> URL {
         let out = FileManager.default.temporaryDirectory
             .appendingPathComponent("decrypted-\(UUID().uuidString).ipa")
-        let result = FairPlayBridge.decrypt(input: encryptedIPA, output: out, progress: progress)
+        let result = FairPlayBridge.decryptIPA(input: encryptedIPA, output: out, progress: progress)
         switch result {
         case .success, .notEncrypted:
             return out

@@ -34,28 +34,105 @@ public enum DecryptResult {
 }
 
 public enum FairPlayBridge {
-    /// 解密 IPA：输入加密 IPA 路径，输出解密 IPA 路径。同步阻塞，放后台队列调。
+    /// 解密单个 Mach-O：输入 Mach-O 路径，输出解密后路径。同步阻塞，放后台队列调。
+    /// 仅供单文件场景；IPA 请用 decryptIPA（fp_parse 只认 Mach-O，不认 zip）。
     /// - Returns: 0=success, 1=not encrypted (copied), -1=failure
     public static func decrypt(
         input: URL,
         output: URL,
         progress: @escaping (String) -> Void
     ) -> DecryptResult {
+        let result = decryptOne(inputPath: input.path, outputPath: output.path, progress: progress)
+        switch result {
+        case 0:  return .success
+        case 1:  return .notEncrypted
+        default: return .failure("fp_decrypt_file 返回 \(result)")
+        }
+    }
+
+    /// 解密整个 IPA：解压 → 逐 Mach-O 解密 → 重打包。
+    /// FairPlayCore 的 fp_decrypt_file 内部 fp_parse 只解析 Mach-O 的 LC_ENCRYPTION_INFO，
+    /// 直接把 IPA(zip) 传给它必然解析失败。SINF 由 IPA 自带的 SC_Info/<name>.sinf 提供，
+    /// fairplayd 按 Mach-O 路径就近解析，所以解压到临时目录后路径关系天然成立。
+    public static func decryptIPA(
+        input: URL,
+        output: URL,
+        progress: @escaping (String) -> Void
+    ) -> DecryptResult {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent("fpdec-\(UUID().uuidString)", isDirectory: true)
+        do {
+            try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+            defer { try? fm.removeItem(at: tmp) }
+
+            progress("解压 IPA …")
+            try fm.unzipItem(at: input, to: tmp)
+
+            let payload = tmp.appendingPathComponent("Payload")
+            guard let apps = try? fm.contentsOfDirectory(at: payload, includingPropertiesForKeys: nil),
+                  let app = apps.first(where: { $0.pathExtension == "app" }) else {
+                return .failure("IPA 里没有 Payload/*.app")
+            }
+
+            // 收集待解密的 Mach-O：主二进制 + Frameworks 下的所有文件
+            var candidates: [URL] = []
+            let info = NSDictionary(contentsOf: app.appendingPathComponent("Info.plist")) as? [String: Any]
+            if let exe = info?["CFBundleExecutable"] as? String {
+                candidates.append(app.appendingPathComponent(exe))
+            }
+            let fwDir = app.appendingPathComponent("Frameworks")
+            if let fw = try? fm.contentsOfDirectory(at: fwDir, includingPropertiesForKeys: nil) {
+                candidates.append(contentsOf: fw)
+            }
+            guard !candidates.isEmpty else { return .failure("未找到主二进制") }
+
+            var decryptedAny = false
+            var failure: String?
+            for macho in candidates {
+                guard fm.fileExists(atPath: macho.path) else { continue }
+                // fp_is_macho 认 thin/fat 头，非 Mach-O 资源直接跳过
+                guard macho.path.withCString({ fp_is_macho($0) }) else { continue }
+                progress("解密 \(macho.lastPathComponent) …")
+                // in == out：C 层走 .fptmp 中转再 rename，支持原地解密
+                let rc = decryptOne(inputPath: macho.path, outputPath: macho.path, progress: progress)
+                switch rc {
+                case 0:
+                    decryptedAny = true
+                    progress("  已解密 \(macho.lastPathComponent)")
+                case 1:
+                    progress("  \(macho.lastPathComponent) 未加密，跳过")
+                default:
+                    failure = "\(macho.lastPathComponent) 解密失败 (rc=\(rc))"
+                }
+                if failure != nil { break }
+            }
+            if let failure { return .failure(failure) }
+
+            progress("重新打包 IPA …")
+            try fm.zipItem(at: tmp, to: output, compressionMethod: .deflate)
+            return decryptedAny ? .success : .notEncrypted
+        } catch {
+            return .failure("解密流程异常: \(error.localizedDescription)")
+        }
+    }
+
+    /// 单个 Mach-O 解密的底层封装（同步）。
+    private static func decryptOne(
+        inputPath: String,
+        outputPath: String,
+        progress: @escaping (String) -> Void
+    ) -> Int32 {
         let box = LogBox(progress)
         let ctx = Unmanaged.passUnretained(box).toOpaque()
         // String → UnsafePointer<CChar> 必须用 withCString（@_silgen_name 不走 C 互操作隐式转换）
-        let rc: Int32 = input.path.withCString { inPath in
-            output.path.withCString { outPath in
+        let rc: Int32 = inputPath.withCString { inPath in
+            outputPath.withCString { outPath in
                 fp_decrypt_file(inPath, outPath, fpLogCallback, ctx)
             }
         }
         // 同步调用期间必须持有 box，回调里 takeUnretainedValue 才安全
         withExtendedLifetime(box) {}
-        switch rc {
-        case 0:  return .success
-        case 1:  return .notEncrypted
-        default: return .failure("fp_decrypt_file 返回 \(rc)")
-        }
+        return rc
     }
 }
 
@@ -67,3 +144,6 @@ private func fp_decrypt_file(
     _ log: (@convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void)?,
     _ ctx: UnsafeMutableRawPointer?
 ) -> Int32
+
+@_silgen_name("fp_is_macho")
+private func fp_is_macho(_ path: UnsafePointer<CChar>) -> Bool
