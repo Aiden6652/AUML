@@ -1,6 +1,6 @@
 //  AUML/Sources/App/CertificateImportView.swift
 //  证书签名需要用户选 .p12 + .mobileprovision（+ 可选密码）。
-//  选完存到 LaunchFlow，签名时用 SigningCredential.certificate(...) 构造。
+//  选完拷进沙箱持久化，存到 LaunchFlow，签名时用 SigningCredential.certificate(...) 构造。
 
 import SwiftUI
 import UniformTypeIdentifiers
@@ -26,6 +26,7 @@ struct CertificateImportView: View {
                             if flow.p12URL != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
                         }
                     }
+
                     SecureField(L("sign.cert.password"), text: $flow.certPassword)
                         .textContentType(.password)
 
@@ -51,15 +52,30 @@ struct CertificateImportView: View {
                     Button(L("common.ok")) { dismiss() }
                 }
             }
+            // 用 .item 保证按钮可点、文件可选；落盘到沙箱再存 URL
             .fileImporter(isPresented: $pickingP12,
-                          allowedContentTypes: [UTType(filenameExtension: "p12") ?? .data],
+                          allowedContentTypes: FileImportStore.allowedTypes,
                           allowsMultipleSelection: false) { result in
-                if let url = try? result.get().first { flow.p12URL = url }
+                guard let url = try? result.get().first else { return }
+                do {
+                    let saved = try FileImportStore.persist(url, as: "certificate.\(FileImportStore.ext(url))")
+                    flow.p12URL = saved
+                    flow.appendLog("✓ p12: \(saved.lastPathComponent)")
+                } catch {
+                    flow.appendLog("✗ p12: \(error.localizedDescription)")
+                }
             }
             .fileImporter(isPresented: $pickingProvision,
-                          allowedContentTypes: [UTType(filenameExtension: "mobileprovision") ?? .data],
+                          allowedContentTypes: FileImportStore.allowedTypes,
                           allowsMultipleSelection: false) { result in
-                if let url = try? result.get().first { flow.provisionURL = url }
+                guard let url = try? result.get().first else { return }
+                do {
+                    let saved = try FileImportStore.persist(url, as: "profile.\(FileImportStore.ext(url))")
+                    flow.provisionURL = saved
+                    flow.appendLog("✓ provision: \(saved.lastPathComponent)")
+                } catch {
+                    flow.appendLog("✗ provision: \(error.localizedDescription)")
+                }
             }
         }
     }
