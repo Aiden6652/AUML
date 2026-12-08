@@ -16,6 +16,16 @@
 | ipadn | GPL-2.0-or-later | 复用 FairPlayCore.c / 下载协议（or-later 可并入 AGPL-3.0） |
 | idevice | MIT | 原生安装 |
 
+## 设计原则：只搬功能，不搬 UI
+
+**所有借鉴的开源项目（StikDebug、ipadn、StikJIT、SideStore…）一律只提取功能逻辑，
+不复制、不搬运、不嵌入它们的任何 UI 代码或界面资源。** 全部交互用 AUML 自研界面承载。
+
+- 第三方只以 **功能库 / 源码逻辑** 形式引入：StikJIT 以 XCFramework 静态链接、FairPlayCore.c 编进 target、ipadn 下载/解密协议按需接入。
+- `Vendor/ipadn-Sources/*.swift` 等参考源码**不进编译 target**，仅作协议参考；其中的 HTTP `body:` 字段与 SwiftUI 无关。
+- 所有界面在 `Sources/App/` 下自研：`MainView` / `SettingsView` / `AppleIDLoginView` / `VersionPickerView` / `CertificateImportView` / `PairingImportView` / `FileImportViews` / `LanguageOnboardingView`。
+- 用户跨项目看到的是**同一套 AUML 界面与交互**，不会跳到 StikDebug 或 ipadn 的页面。
+
 ## 进程模型（简化为单进程）
 
 早期设计用双进程 + XPC helper，理由是「进程自己 attach 调试器会死锁」。
