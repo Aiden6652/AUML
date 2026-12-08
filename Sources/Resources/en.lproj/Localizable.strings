@@ -102,3 +102,21 @@
 "common.cancel" = "Cancel";
 "common.retry" = "Retry";
 "common.launch" = "Launch game";
+
+/* Starlight style UI */
+"tab.home" = "Home";
+"tab.setup" = "Setup";
+"home.flow" = "Launch flow";
+"home.start" = "One-tap launch";
+"home.start.sub" = "Install game → Enable JIT → Launch, all in one";
+"home.readiness" = "Readiness";
+"home.notSignedIn" = "Not signed in to Apple ID";
+"home.notImported" = "Not imported";
+"home.ready" = "Ready";
+"setup.hint" = "Pick source, signing and JIT method, then tap launch on Home.";
+"sign.apple.hint" = "Free signing with your own Apple ID. Sign in first; no developer account needed.";
+"jit.method.builtin.short" = "Built-in StikJIT";
+"jit.method.wait.short" = "Wait for debugger";
+"jit.wait.hint" = "After launch, attach a desktop debugger (e.g. StikDebug) to enable JIT.";
+"log.empty" = "No logs yet. Steps will appear here after launch.";
+"settings.general" = "General";

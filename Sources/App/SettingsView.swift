@@ -1,5 +1,5 @@
 //  NebulaLauncher/Sources/App/SettingsView.swift
-//  设置页：语言在里面选（不是按钮三语切换），改完立即生效。
+//  设置页：语言在里面选（不是按钮三语切换），改完立即生效。Starlight 深色风格。
 
 import SwiftUI
 
@@ -9,39 +9,45 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                // 语言行 → 点进去三选一
-                NavigationLink {
-                    LanguagePickerView(lang: lang)
-                } label: {
-                    Label {
-                        HStack {
-                            Text(L("settings.language"))
-                            Spacer()
-                            Text(lang.language.nativeLabel)
-                                .foregroundStyle(.secondary)
+            ZStack {
+                AUTheme.bgGradient().ignoresSafeArea()
+                List {
+                    Section {
+                        NavigationLink {
+                            LanguagePickerView(lang: lang)
+                        } label: {
+                            HStack {
+                                Image(systemName: "globe").foregroundStyle(AUTheme.accent2)
+                                Text(L("settings.language"))
+                                Spacer()
+                                Text(lang.language.nativeLabel).foregroundStyle(AUTheme.textSub)
+                            }
                         }
-                    } icon: {
-                        Image(systemName: "globe")
+                    } header: {
+                        Text(L("settings.general")).foregroundStyle(AUTheme.textSub)
                     }
-                }
 
-                Section {
-                    HStack {
-                        Text(L("settings.version"))
-                        Spacer()
-                        Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
-                            .foregroundStyle(.secondary)
+                    Section {
+                        HStack {
+                            Image(systemName: "info.circle").foregroundStyle(AUTheme.accent2)
+                            Text(L("settings.version"))
+                            Spacer()
+                            Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                                .foregroundStyle(AUTheme.textSub)
+                        }
+                        Text(L("settings.about"))
+                            .font(.footnote).foregroundStyle(AUTheme.textSub)
+                    } header: {
+                        Text(L("settings.about")).foregroundStyle(AUTheme.textSub)
                     }
-                    Text(L("settings.about"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
+                .scrollContentBackground(.hidden)
             }
             .navigationTitle(L("settings.title"))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(L("common.ok")) { dismiss() }
+                    Button(L("common.ok")) { dismiss() }.foregroundStyle(AUTheme.accent2)
                 }
             }
         }
@@ -54,22 +60,25 @@ struct LanguagePickerView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        List(AppLanguage.allCases) { option in
-            Button {
-                lang.choose(option)
-                dismiss()
-            } label: {
-                HStack {
-                    Text(option.nativeLabel)
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    if lang.language == option {
-                        Image(systemName: "checkmark")
-                            .foregroundStyle(.blue)
+        ZStack {
+            AUTheme.bgGradient().ignoresSafeArea()
+            List(AppLanguage.allCases) { option in
+                Button {
+                    lang.choose(option)
+                    dismiss()
+                } label: {
+                    HStack {
+                        Text(option.nativeLabel).foregroundStyle(AUTheme.text)
+                        Spacer()
+                        if lang.language == option {
+                            Image(systemName: "checkmark").foregroundStyle(AUTheme.accent2)
+                        }
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
         }
         .navigationTitle(L("settings.language"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

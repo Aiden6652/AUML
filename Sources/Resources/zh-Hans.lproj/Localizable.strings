@@ -112,3 +112,21 @@
 "common.cancel" = "取消";
 "common.retry" = "重试";
 "common.launch" = "启动游戏";
+
+/* Starlight 风格 UI */
+"tab.home" = "首页";
+"tab.setup" = "配置";
+"home.flow" = "启动流程";
+"home.start" = "一键启动";
+"home.start.sub" = "装游戏 → 开 JIT → 启动，一步到位";
+"home.readiness" = "就绪状态";
+"home.notSignedIn" = "未登录 Apple ID";
+"home.notImported" = "未导入";
+"home.ready" = "已就绪";
+"setup.hint" = "选好来源、签名与 JIT 方式，再回首页一键启动。";
+"sign.apple.hint" = "用你自己的 Apple ID 免费签名，需先登录；无需开发者账号。";
+"jit.method.builtin.short" = "内置 StikJIT";
+"jit.method.wait.short" = "等待调试器";
+"jit.wait.hint" = "启动后请用电脑端调试器（如 StikDebug）附加游戏来开启 JIT。";
+"log.empty" = "暂无日志，启动后这里会显示每一步的详细信息。";
+"settings.general" = "通用";
