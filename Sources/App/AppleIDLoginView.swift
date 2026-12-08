@@ -42,6 +42,13 @@ struct AppleIDLoginView: View {
 
                 default:
                     Section {
+                        // Apple ID 登录后端 core（ipadn AppleAuth）尚未接入：
+                        // 明确告知状态，不让用户白输密码。签名/下载可改用证书方式或导入本地 IPA。
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "info.circle.fill").foregroundStyle(.orange)
+                            Text(L("auth.notIntegrated"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         TextField("Apple ID", text: $email)
                             .textContentType(.emailAddress)
                             .keyboardType(.emailAddress)

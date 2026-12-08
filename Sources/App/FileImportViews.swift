@@ -32,17 +32,16 @@ struct LoaderImportView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { Button(L("common.ok")) { dismiss() } }
             }
-            .fileImporter(isPresented: $picking,
-                          allowedContentTypes: FileImportStore.allowedTypes,
-                          allowsMultipleSelection: false) { result in
-                guard let url = try? result.get().first else { return }
-                do {
-                    let saved = try FileImportStore.persist(url, as: "loader.\(FileImportStore.ext(url))")
-                    flow.loaderDylibURL = saved
-                    flow.appendLog("✓ dylib: \(saved.lastPathComponent)")
-                } catch {
-                    flow.appendLog("✗ dylib: \(error.localizedDescription)")
-                }
+            .sheet(isPresented: $picking) {
+                DocumentPicker(onPick: { url in
+                    do {
+                        let saved = try FileImportStore.persist(url, as: "loader.\(FileImportStore.ext(url))")
+                        flow.loaderDylibURL = saved
+                        flow.appendLog("✓ dylib: \(saved.lastPathComponent)")
+                    } catch {
+                        flow.appendLog("✗ dylib: \(error.localizedDescription)")
+                    }
+                }, onComplete: { picking = false })
             }
         }
     }
@@ -75,17 +74,16 @@ struct IPAImportView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { Button(L("common.ok")) { dismiss() } }
             }
-            .fileImporter(isPresented: $picking,
-                          allowedContentTypes: FileImportStore.allowedTypes,
-                          allowsMultipleSelection: false) { result in
-                guard let url = try? result.get().first else { return }
-                do {
-                    let saved = try FileImportStore.persist(url, as: "input.\(FileImportStore.ext(url))")
-                    flow.importedIPAURL = saved
-                    flow.appendLog("✓ IPA: \(saved.lastPathComponent)")
-                } catch {
-                    flow.appendLog("✗ IPA: \(error.localizedDescription)")
-                }
+            .sheet(isPresented: $picking) {
+                DocumentPicker(onPick: { url in
+                    do {
+                        let saved = try FileImportStore.persist(url, as: "input.\(FileImportStore.ext(url))")
+                        flow.importedIPAURL = saved
+                        flow.appendLog("✓ IPA: \(saved.lastPathComponent)")
+                    } catch {
+                        flow.appendLog("✗ IPA: \(error.localizedDescription)")
+                    }
+                }, onComplete: { picking = false })
             }
         }
     }

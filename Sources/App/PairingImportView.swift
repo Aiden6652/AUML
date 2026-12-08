@@ -46,20 +46,17 @@ struct PairingImportView: View {
                     Button(L("common.ok")) { dismiss() }
                 }
             }
-            .fileImporter(isPresented: $picking,
-                          allowedContentTypes: FileImportStore.allowedTypes,
-                          allowsMultipleSelection: false) { result in
-                guard let url = try? result.get().first else { return }
-                // fileImporter 给的是安全作用域 URL，拷到 Documents 再释放权限
-                guard url.startAccessingSecurityScopedResource() else { return }
-                defer { url.stopAccessingSecurityScopedResource() }
-                do {
-                    try PairingStore.importPairing(from: url)
-                    flow.pairingFileURL = PairingStore.pairingURL(in: PairingStore.documents())
-                    flow.appendLog(L("jit.pairing.ok"))
-                } catch {
-                    flow.appendLog("✗ \(L("jit.pairing.fail")): \(error.localizedDescription)")
-                }
+            .sheet(isPresented: $picking) {
+                DocumentPicker(onPick: { url in
+                    // asCopy:true 给的是普通 URL（已复制进沙箱），无需安全作用域访问
+                    do {
+                        try PairingStore.importPairing(from: url)
+                        flow.pairingFileURL = PairingStore.pairingURL(in: PairingStore.documents())
+                        flow.appendLog(L("jit.pairing.ok"))
+                    } catch {
+                        flow.appendLog("✗ \(L("jit.pairing.fail")): \(error.localizedDescription)")
+                    }
+                }, onComplete: { picking = false })
             }
         }
     }

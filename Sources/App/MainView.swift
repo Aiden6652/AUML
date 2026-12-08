@@ -15,15 +15,15 @@ struct MainView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            dockified(HomeView(flow: flow))
+            dockified(NavigationStack { HomeView(flow: flow) })
                 .tabItem { Label(L("tab.home"), systemImage: "house.fill") }
                 .tag(Tab.home)
 
-            dockified(SetupView(flow: flow))
+            dockified(NavigationStack { SetupView(flow: flow) })
                 .tabItem { Label(L("tab.setup"), systemImage: "slider.horizontal.3") }
                 .tag(Tab.setup)
 
-            dockified(LogView(flow: flow))
+            dockified(NavigationStack { LogView(flow: flow) })
                 .tabItem { Label(L("main.log"), systemImage: "doc.text.magnifyingglass") }
                 .tag(Tab.log)
         }

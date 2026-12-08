@@ -52,30 +52,28 @@ struct CertificateImportView: View {
                     Button(L("common.ok")) { dismiss() }
                 }
             }
-            // 用 .item 保证按钮可点、文件可选；落盘到沙箱再存 URL
-            .fileImporter(isPresented: $pickingP12,
-                          allowedContentTypes: FileImportStore.allowedTypes,
-                          allowsMultipleSelection: false) { result in
-                guard let url = try? result.get().first else { return }
-                do {
-                    let saved = try FileImportStore.persist(url, as: "certificate.\(FileImportStore.ext(url))")
-                    flow.p12URL = saved
-                    flow.appendLog("✓ p12: \(saved.lastPathComponent)")
-                } catch {
-                    flow.appendLog("✗ p12: \(error.localizedDescription)")
-                }
+            // asCopy 文件选择器：iPad 上文件能选、不灰
+            .sheet(isPresented: $pickingP12) {
+                DocumentPicker(onPick: { url in
+                    do {
+                        let saved = try FileImportStore.persist(url, as: "certificate.\(FileImportStore.ext(url))")
+                        flow.p12URL = saved
+                        flow.appendLog("✓ p12: \(saved.lastPathComponent)")
+                    } catch {
+                        flow.appendLog("✗ p12: \(error.localizedDescription)")
+                    }
+                }, onComplete: { pickingP12 = false })
             }
-            .fileImporter(isPresented: $pickingProvision,
-                          allowedContentTypes: FileImportStore.allowedTypes,
-                          allowsMultipleSelection: false) { result in
-                guard let url = try? result.get().first else { return }
-                do {
-                    let saved = try FileImportStore.persist(url, as: "profile.\(FileImportStore.ext(url))")
-                    flow.provisionURL = saved
-                    flow.appendLog("✓ provision: \(saved.lastPathComponent)")
-                } catch {
-                    flow.appendLog("✗ provision: \(error.localizedDescription)")
-                }
+            .sheet(isPresented: $pickingProvision) {
+                DocumentPicker(onPick: { url in
+                    do {
+                        let saved = try FileImportStore.persist(url, as: "profile.\(FileImportStore.ext(url))")
+                        flow.provisionURL = saved
+                        flow.appendLog("✓ provision: \(saved.lastPathComponent)")
+                    } catch {
+                        flow.appendLog("✗ provision: \(error.localizedDescription)")
+                    }
+                }, onComplete: { pickingProvision = false })
             }
         }
     }

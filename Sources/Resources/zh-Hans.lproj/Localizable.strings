@@ -130,3 +130,4 @@
 "jit.wait.hint" = "启动后请用电脑端调试器（如 StikDebug）附加游戏来开启 JIT。";
 "log.empty" = "暂无日志，启动后这里会显示每一步的详细信息。";
 "settings.general" = "通用";
+"auth.notIntegrated" = "Apple ID 登录核心尚未接入，登录会失败。可先用「导入 IPA」+「证书签名」完成安装，或在设置里切换其它方式。";

@@ -120,3 +120,4 @@
 "jit.wait.hint" = "After launch, attach a desktop debugger (e.g. StikDebug) to enable JIT.";
 "log.empty" = "No logs yet. Steps will appear here after launch.";
 "settings.general" = "General";
+"auth.notIntegrated" = "Apple ID sign-in core is not integrated yet; sign-in will fail. Use 'Import IPA' + 'Certificate signing' instead, or switch method in Settings.";
