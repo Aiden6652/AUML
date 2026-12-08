@@ -10,6 +10,7 @@ struct MainView: View {
     @State private var showSettings = false
 
     var body: some View {
+        NavigationStack {
         GeometryReader { geo in
             let wide = geo.size.width > 780   // 横屏 / iPad
             Group {
@@ -50,6 +51,7 @@ struct MainView: View {
         .sheet(isPresented: $flow.showPairingImport) { PairingImportView(flow: flow) }
         .sheet(isPresented: $flow.showLoaderImport) { LoaderImportView(flow: flow) }
         .sheet(isPresented: $flow.showIPAImport) { IPAImportView(flow: flow) }
+        } // NavigationStack
     }
 
     // MARK: - 左/上：控制区
