@@ -1,96 +1,107 @@
 # AUML 架构设计
 
-> 目标：设备端点一下 → 下载 AU IPA → 不越狱解密 → 签名安装 → 开 JIT（脚本自动挂载）→ 启动 AU。
-> 全程 0 电脑、玩家不用装/挂任何脚本。
+> 目标：设备端点一下 → 选版本 → 登录 Apple ID → 下载 AU IPA → 不越狱解密 → 签名安装 → 开 JIT（脚本自动挂载）→ 启动 AU。
+> 全程 0 电脑、玩家不用装/挂任何脚本、不用跳 StikDebug App。
 
 ## 仓库与许可证
 
-- **本仓库 AGPL-3.0**（因为借鉴 StikDebug AGPL-3.0 + SideStore AGPL-3.0）。
-- 主仓 `Aiden6652/Nebula-iOS-Port` 保持 **GPL-3.0-only**，不放任何 AGPL 代码，保持干净。
+- **本仓库 AGPL-3.0**（借鉴 StikDebug AGPL-3.0 + SideStore AGPL-3.0）。
+- 主仓 `Aiden6652/Nebula-iOS-Port` 保持 **GPL-3.0-only**，不放任何 AGPL 代码。
 
 | 依赖 | 许可证 | 用法 |
 |---|---|---|
 | StikJIT (XCFramework) | MPL-2.0 | 静态链接，文件级 copyleft，不改其源文件即合规 |
-| StikDebug | AGPL-3.0 | 借鉴 URL scheme + 脚本协议；不复制源码则只需遵守 AGPL 分发条款 |
+| StikDebug | AGPL-3.0 | 借鉴「导入配对文件 + enableJIT」功能，不复制其 UI |
 | SideStore/apple-private-apis | MPL-2.0 | Rust core 四个 crate，FFI 接入 |
-| ipadn | GPL-2.0-or-later | 复用 FairPlayCore.c / 下载逻辑（or-later 允许并入 AGPL-3.0） |
-| idevice | MIT | 任意 |
+| ipadn | GPL-2.0-or-later | 复用 FairPlayCore.c / 下载协议（or-later 可并入 AGPL-3.0） |
+| idevice | MIT | 原生安装 |
 
-## 双进程模型（StikJIT 硬性要求）
+## 进程模型（简化为单进程）
 
-进程自己 attach 调试器会死锁，所以：
+早期设计用双进程 + XPC helper，理由是「进程自己 attach 调试器会死锁」。
+但 AUML 场景里：**AUML 是调试器、AU 是被调试者**，attach 目标是 AU（另一个 PID），
+不是 AUML 自己——不存在自 attach 死锁。所以去掉 helper/XPC，改成单进程：
 
 ```
-┌─────────────────────────┐        XPC        ┌──────────────────────────┐
-│ Host App (NebulaLauncher)│ ───────────────→ │ JIT Helper Extension      │
-│ - 拿 targetPID / 配对文件 │                  │ - 跑 StikJIT.enableJIT    │
-│ - 参与 breakpoint 协议    │ ←─────────────── │ - DDI 缓存 / 阻塞工作     │
-│ - UI / 下载 / 解密 / 签名  │   进度/结果      │ - iOS 17.4+ 才加载框架    │
-└─────────────────────────┘                  └──────────────────────────┘
+┌──────────────────────────────────────────────┐
+│ AUML（宿主 = 调试器）                          │
+│  1. 导入配对文件（StikDebug 唯一需要的配置）    │
+│  2. 启动 AU，sysctl 拿 AU 的 PID               │
+│  3. JITMethodRouter → JITEnabler               │
+│     后台串行队列同步跑 StikJIT.enableJIT        │
+│     （attach AU + 注入合并脚本 + detach）       │
+│  4. 下载/解密/注入/签名/安装（同进程）          │
+└──────────────────────────────────────────────┘
+        │ attach
+        ▼
+   AU 进程（被调试者，com.innersloth.spacemafia）
 ```
 
-### XPC 契约（`NebulaLauncherJITHelper/JITXPCProtocol.swift` 待实现）
-
-```swift
-protocol JITHelperProtocol {
-    func enableJIT(
-        targetPID: Int32,
-        pairingFile: Data,          // 主机读入，helper 写临时文件后立即删除（避免 App Group）
-        scriptBase64: String,
-        reply: @escaping (Result<[String], String>) -> Void
-    )
-}
-```
-
-- helper 用串行 queue 同步跑 `StikJIT.enableJIT`（不能 Task/并发拆分）。
-- host 传 `targetPID`（AU 的 PID）。注意：AU 由本 App 安装，但 JIT 要 attach 的是 AU 进程——
-  两种模式：①先启动 AU 再 attach（拿 AU 的 PID）；②AU 作为宿主自己调起 JIT。
-  当前 Flow 用模式①，`launchAU()` 后 `waitForProcess(bundleID:)` 拿 PID。
+- `enableJIT` 同步阻塞，必须在 `JITQueue.serial`（后台串行队列）跑，不能并发拆分。
+- host 通过 `onLog`/`onStage` 回主线程更新 UI；`onFinish` 回传结果。
+- `get-task-allow` 用 `csops(CS_OPS_STATUS)` 检测，缺失则拒绝（需自有证书重签）。
 
 ## 模块清单
 
 | 目录 | 模块 | 状态 |
 |---|---|---|
-| `Sources/App/` | 入口 / 主界面 / 设置 / 首次语言引导 | ✅ 骨架完成 |
+| `Sources/App/` | 入口/主界面(横竖屏自适应)/设置/语言引导/登录/版本/证书/配对/文件导入 | ✅ UI 全部完成 |
 | `Sources/Models/LanguageManager.swift` | 三语（首次询问+本地保存+设置页改） | ✅ 完成 |
-| `Sources/Resources/*.lproj` | 简中/EN/한국어 本地化 | ✅ 完成 |
-| `Sources/Launcher/LaunchFlow.swift` | 五步流程状态机 | ✅ 骨架，待接实现 |
+| `Sources/Models/AppleIDSession.swift` | 共享 Apple ID 会话 + 后端协议 + stub | ✅ 完成（backend 待接 core） |
+| `Sources/Models/AppModels.swift` | AUVersion / BackendError | ✅ 完成 |
+| `Sources/Resources/*.lproj` | 简中/EN/한국어 本地化（全 key 覆盖） | ✅ 完成 |
+| `Sources/Resources/Assets.xcassets/AppIcon.appiconset` | App 图标（修复装完无 icon） | ✅ 完成 |
+| `Sources/Launcher/LaunchFlow.swift` | 全流程编排（下载→解密→注入→签名→安装→JIT→启动） | ✅ 流程接线完成 |
 | `Sources/JIT/JITEnabler.swift` | StikJIT.enableJIT 封装 | ✅ API 已核实源码 |
-| `Sources/JIT/JITMethodRouter.swift` | 三方法路由 + get-task-allow 检测 | ✅ 骨架，XPC client 待实现 |
+| `Sources/JIT/JITMethodRouter.swift` | 内置 StikJIT / 等调试器路由 | ✅ 完成 |
+| `Sources/JIT/ProcessLauncher.swift` | 启动 AU + sysctl 查 PID | ✅ 完成 |
 | `Scripts/nebula-universal.js` | universal + brk#0x70 + SIGSEGV 合并脚本 | ✅ 语法通过 |
-| `NebulaLauncherJITHelper/` | helper extension + XPC | ⬜ 待实现 |
-| `Sources/Signing/` | Apple ID 签名 + 证书签名 | ⬜ 待接 Rust FFI |
-| `Sources/IPA/` | 下载 + FairPlay 解密 + 原生安装 | ⬜ 待移植 |
+| `Sources/Signing/` | Apple ID 签名 + 证书签名（可替换 backend） | ⚠️ 接口完成，Rust core 未接入 |
+| `Sources/IPA/` | 解密/注入完成；下载走 AppleIDSession；原生安装可替换 backend | ⚠️ 两 backend 待接 core |
 
-## 待实现点（按依赖顺序）
+## 三个重型后端 core（不在本仓库，明确标注）
 
-1. **IPA 下载/解密**：移植 ipadn 的 `FairPlayCore.c`（762 行纯 C，只依赖系统头，
-   `mremap_encrypted()` 无特权检查）+ `TestFlightKit` 下载逻辑。解密只需把 SINF 放 Mach-O 旁。
-2. **签名 Rust core**：编译 `SideStore/apple-private-apis` 四 crate 为 iOS staticlib，
-   Swift 通过 FFI 调。两方案共 codesign 一步。
-   - 风险：`apple-private-apis` 自述 "very early stage"，部分功能可能未完成，需实测。
-3. **helper extension + XPC**：建 App Extension target，按上面契约接线。
-4. **Info.plist entitlements**：`get-task-allow`（自有证书）、本地网络、bonjour、文件共享。
-5. **启动 AU**：`LSApplicationWorkspace.openApplication(withBundleID:)`（私有 API，侧载可用）。
+这三个是闭源/大型原生模块，无法在 Linux 沙箱实现或编译。
+AUML 用协议隔离，拿到 core 后替换一处 backend 即可全链路生效，UI/流程不动：
 
-## 已知风险 / 待真机验收
+| 后端 | 协议 | 默认实现 | 接入点 |
+|---|---|---|---|
+| Apple ID 登录 + 下载版本/IPA | `AppleBackendProtocol` | `StubAppleBackend`（明确报未接入） | `AppleIDSession.backend` |
+| Apple ID / 证书重签 | `SigningService` | `StubSigningService` | `AppSigner.backend` |
+| 原生安装（installd） | `InstallBackendProtocol` | `StubInstallBackend` | `InstallService.backend` |
 
-- **SIGSEGV 转发命令**：合并脚本用 `C0b`（大写 C，投递信号给 mono 转 NRE），
-  而 universal.js 原版用 `vCont;S<sig>`。哪个在 ScriptRunner 下正确，需真机验收。
-  验收点：崩点出现后 AU 不退出、继续进大厅。
-- **StikJIT iOS 26 行为**：TXM 机型必须脚本 bless 每个可执行页；合并脚本保留了 universal 的
-  CMD_PREPARE_REGION 协议，理论覆盖，需真机确认。
-- **LiveContainer 内不可用**：LC 建不了 helper extension，必须独立侧载（符合"侧载非 LC"）。
-- **Apple ID 签名风控**：公共 Anisette server 多人共用可能被 Apple 限流。
+真实来源：
+- **下载**：ipadn `TFLogin`/`TFAPI`/`TFDownload`（依赖私有 `AppleAuth` module = Go WASM +
+  Unicorn x86_64 模拟器 + Rust idevice）。原始源码在 `Vendor/ipadn-Sources/` 仅作参考，
+  因缺 `AppleAuth` module 不入 target。ipadn v2.3.6+ 已闭源。
+- **签名**：SideStore `apple-private-apis` 四 crate（omnisette / icloud-auth / apple-dev-apis /
+  apple-codesign-wrapper），自述 "very early stage"。
+- **安装**：ipadn Rust `idevice` + LocalDevVPN(10.7.0.1) + pairing，对话 installd。
+
+## 已完成（本次）
+
+1. **App 图标**：用 `Assets.xcassets/AppIcon.appiconset`（universal 1024），修复「装完没图标」。
+2. **横屏 UI**：Info.plist + project.yml 开四向；MainView 用 GeometryReader，宽屏左右两栏。
+3. **StikDebug 内置**：去掉 `stikdebug://` 跳转和 XPC helper；用户在 UI 导入配对文件，AUML 直接开 JIT。
+4. **共享 Apple ID 登录**：签名与「选版本下载」共用 `AppleIDSession.shared`。
+5. **版本选择**：`VersionPickerView` 列出已购版本，用户挑选，不再写死最新版。
+6. **证书签名文件选择**：`CertificateImportView` 选 p12 + mobileprovision + 密码。
+7. **全流程接线**：LaunchFlow 每步调真实模块；后端 core 缺失处明确报错，不伪造成功。
+
+## 待真机验收
+
+- 合并脚本 `C0b`（投递 SIGSEGV 给 mono 转 NRE）在 ScriptRunner 下是否正确。
+- StikJIT iOS 26 TXM 机型脚本 bless 每页是否覆盖。
+- sysctl 查 AU 进程的 `p_comm` 名称（默认 "Among Us"，设置里可改）。
+- 三个后端 core 接入后的真机端到端（登录风控 / 签名 / 原生安装）。
 
 ## 构建
 
-需要 macOS + Xcode（Linux 沙箱无法编译/签名 iOS App）：
-
+Linux 沙箱无法编译 iOS App；CI（macOS runner）产出 unsigned IPA：
 ```sh
 xcodegen generate
-open NebulaLauncher.xcodeproj
-# 选自有证书签名（必须带 get-task-allow + App Groups），连真机 Run
+xcodebuild -scheme AUML -configuration Release -destination 'generic/platform=iOS' \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive
+# 手动 zip Payload → AUML-unsigned.ipa
 ```
-
-`StikJIT.xcframework` 从 GitHub Releases 下载后放进 `Frameworks/`。
+真机用自有证书重签（带 get-task-allow + App Groups）后侧载。
