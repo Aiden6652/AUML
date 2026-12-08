@@ -19,7 +19,7 @@ enum AUTheme {
 
     static let ok    = Color(hex: "34D399")
     static let warn  = Color(hex: "F59E0B")
-    static let danger= Color(hex: "F87171")
+    static let danger = Color(hex: "F87171")
 
     static let text      = Color(hex: "F8FAFC")
     static let textSub   = Color(hex: "94A3B8")
