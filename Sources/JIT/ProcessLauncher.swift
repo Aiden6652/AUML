@@ -77,10 +77,11 @@ public final class ProcessLauncher {
 
     private static func allProcesses() -> [ProcInfo] {
         var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_ALL]
+        let mibCount = UInt32(mib.count)
         var size: size_t = 0
         var rc: Int32 = -1
         mib.withUnsafeMutableBufferPointer { buf in
-            rc = sysctl(buf.baseAddress, UInt32(mib.count), nil, &size, nil, 0)
+            rc = sysctl(buf.baseAddress, mibCount, nil, &size, nil, 0)
         }
         guard rc == 0, size > 0 else { return [] }
 
@@ -89,7 +90,7 @@ public final class ProcessLauncher {
         var got: Int32 = -1
         mib.withUnsafeMutableBufferPointer { mibBuf in
             procs.withUnsafeMutableBufferPointer { procBuf in
-                got = sysctl(mibBuf.baseAddress, UInt32(mib.count),
+                got = sysctl(mibBuf.baseAddress, mibCount,
                              procBuf.baseAddress, &size, nil, 0)
             }
         }
