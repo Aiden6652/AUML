@@ -47,7 +47,7 @@ struct PairingImportView: View {
                 }
             }
             .fileImporter(isPresented: $picking,
-                          allowedContentTypes: [.propertyList, .json, .data],
+                          allowedContentTypes: FileImportStore.allowedTypes,
                           allowsMultipleSelection: false) { result in
                 guard let url = try? result.get().first else { return }
                 // fileImporter 给的是安全作用域 URL，拷到 Documents 再释放权限
