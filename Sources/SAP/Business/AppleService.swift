@@ -873,6 +873,7 @@ final class AppleService: ObservableObject {
     }
 }
 
+extension AppleService {
     static var noOfferMessage: String { AppText.text("Apple 没有返回该版本的下载信息") }
 
     nonisolated static func mobileSinfs(_ records: [[String: Any]]) throws -> [Data] {
@@ -1129,3 +1130,4 @@ enum AppleLoginResponse {
         if message.hasPrefix("MZ") { return ToolError.message(AppText.text("Apple 暂时无法完成登录，请稍后重试。")) }
         return ToolError.message(message.isEmpty ? AppText.text("Apple 未返回登录信息，请检查账号后重试。") : message)
     }
+}
