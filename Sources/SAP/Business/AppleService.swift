@@ -873,6 +873,84 @@ final class AppleService: ObservableObject {
     }
 }
 
+    static var noOfferMessage: String { AppText.text("Apple 没有返回该版本的下载信息") }
+
+    nonisolated static func mobileSinfs(_ records: [[String: Any]]) throws -> [Data] {
+        func bytes(_ value: Any?) -> Data? {
+            if let value = value as? Data { return value.isEmpty ? nil : value }
+            if let encoded = value as? String,
+               let data = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters), !data.isEmpty { return data }
+            return nil
+        }
+        guard !records.isEmpty else { throw ToolError.message(AppText.text("此账号没有该应用的下载授权")) }
+        var result: [Data] = []
+        result.reserveCapacity(records.count)
+        for record in records {
+            guard let data = bytes(record["sinf"]) else {
+                throw ToolError.message(AppText.text("应用的多组件下载授权不完整，请重新下载"))
+            }
+            result.append(data)
+        }
+        return result
+    }
+
+    nonisolated static func purchaseMetadata(_ source: [String: Any], account: AppleAccount, appID: String = "",
+                                             purchaseDate: Date) -> [String: Any] {
+        var metadata = source
+        let parts = account.name == account.id ? [] : account.name.split(separator: " ", maxSplits: 1).map(String.init)
+        let dsidNum = UInt64(account.dsid).map(NSNumber.init(value:)) ?? NSNumber(value: 0)
+        var info: [String: Any] = [
+            "AppleID": account.id, "UserName": account.id,
+            "DSPersonID": dsidNum, "DownloaderID": dsidNum, "PurchaserID": dsidNum,
+            "FamilyID": NSNumber(value: 0)
+        ]
+        if let first = parts.first { info["FirstName"] = first }
+        if parts.count > 1 { info["LastName"] = parts[1] }
+        let storeFront = account.fullStoreFront.isEmpty ? account.storeFront : account.fullStoreFront
+        if !storeFront.isEmpty { info["AccountStoreFront"] = storeFront }
+        let formatter = ISO8601DateFormatter()
+        metadata["com.apple.iTunesStore.downloadInfo"] = ["accountInfo": info, "purchaseDate": formatter.string(from: purchaseDate)]
+        metadata["appleId"] = account.id
+        metadata["apple-id"] = account.id
+        metadata["userName"] = account.id
+        if dsidNum.uint64Value > 0 {
+            metadata["DSPersonID"] = dsidNum
+            metadata["downloader-id"] = dsidNum
+            metadata["purchaser-id"] = dsidNum
+        }
+        if let currentItem = metadata["itemId"] {
+            if let str = currentItem as? String, let num = UInt64(str) { metadata["itemId"] = NSNumber(value: num) }
+        } else if let idNum = UInt64(appID) {
+            metadata["itemId"] = NSNumber(value: idNum)
+        }
+        if metadata["purchaseDate"] == nil { metadata["purchaseDate"] = purchaseDate }
+        return metadata
+    }
+
+    nonisolated private static func capturePod(from response: HTTPURLResponse, current: String) -> String {
+        if let headerPod = response.value(forHTTPHeaderField: "pod")?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !headerPod.isEmpty, headerPod.allSatisfy({ $0.isASCII && $0.isNumber }) {
+            return headerPod
+        }
+        if let location = response.value(forHTTPHeaderField: "Location"),
+           let url = URL(string: location, relativeTo: response.url)?.absoluteURL,
+           let host = url.host, let parsed = podFromHost(host) {
+            return parsed
+        }
+        if let host = response.url?.host, let parsed = podFromHost(host) { return parsed }
+        return current
+    }
+
+    nonisolated private static func podFromHost(_ host: String) -> String? {
+        let prefix = "buy.itunes.apple.com"
+        guard host.hasPrefix("p"), host.hasSuffix(prefix) else { return nil }
+        let digits = host.dropFirst().dropLast(prefix.count)
+        return !digits.isEmpty && digits.allSatisfy({ $0.isASCII && $0.isNumber }) ? String(digits) : nil
+    }
+
+}
+
+
 
 // Trusted metadata only. The URL is obtained from an authenticated Apple
 // response; passwords/tokens/dpInfo are never exposed to the UI or logged.
@@ -1051,80 +1129,3 @@ enum AppleLoginResponse {
         if message.hasPrefix("MZ") { return ToolError.message(AppText.text("Apple 暂时无法完成登录，请稍后重试。")) }
         return ToolError.message(message.isEmpty ? AppText.text("Apple 未返回登录信息，请检查账号后重试。") : message)
     }
-
-    static var noOfferMessage: String { AppText.text("Apple 没有返回该版本的下载信息") }
-
-    nonisolated static func mobileSinfs(_ records: [[String: Any]]) throws -> [Data] {
-        func bytes(_ value: Any?) -> Data? {
-            if let value = value as? Data { return value.isEmpty ? nil : value }
-            if let encoded = value as? String,
-               let data = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters), !data.isEmpty { return data }
-            return nil
-        }
-        guard !records.isEmpty else { throw ToolError.message(AppText.text("此账号没有该应用的下载授权")) }
-        var result: [Data] = []
-        result.reserveCapacity(records.count)
-        for record in records {
-            guard let data = bytes(record["sinf"]) else {
-                throw ToolError.message(AppText.text("应用的多组件下载授权不完整，请重新下载"))
-            }
-            result.append(data)
-        }
-        return result
-    }
-
-    nonisolated static func purchaseMetadata(_ source: [String: Any], account: AppleAccount, appID: String = "",
-                                             purchaseDate: Date) -> [String: Any] {
-        var metadata = source
-        let parts = account.name == account.id ? [] : account.name.split(separator: " ", maxSplits: 1).map(String.init)
-        let dsidNum = UInt64(account.dsid).map(NSNumber.init(value:)) ?? NSNumber(value: 0)
-        var info: [String: Any] = [
-            "AppleID": account.id, "UserName": account.id,
-            "DSPersonID": dsidNum, "DownloaderID": dsidNum, "PurchaserID": dsidNum,
-            "FamilyID": NSNumber(value: 0)
-        ]
-        if let first = parts.first { info["FirstName"] = first }
-        if parts.count > 1 { info["LastName"] = parts[1] }
-        let storeFront = account.fullStoreFront.isEmpty ? account.storeFront : account.fullStoreFront
-        if !storeFront.isEmpty { info["AccountStoreFront"] = storeFront }
-        let formatter = ISO8601DateFormatter()
-        metadata["com.apple.iTunesStore.downloadInfo"] = ["accountInfo": info, "purchaseDate": formatter.string(from: purchaseDate)]
-        metadata["appleId"] = account.id
-        metadata["apple-id"] = account.id
-        metadata["userName"] = account.id
-        if dsidNum.uint64Value > 0 {
-            metadata["DSPersonID"] = dsidNum
-            metadata["downloader-id"] = dsidNum
-            metadata["purchaser-id"] = dsidNum
-        }
-        if let currentItem = metadata["itemId"] {
-            if let str = currentItem as? String, let num = UInt64(str) { metadata["itemId"] = NSNumber(value: num) }
-        } else if let idNum = UInt64(appID) {
-            metadata["itemId"] = NSNumber(value: idNum)
-        }
-        if metadata["purchaseDate"] == nil { metadata["purchaseDate"] = purchaseDate }
-        return metadata
-    }
-
-    nonisolated private static func capturePod(from response: HTTPURLResponse, current: String) -> String {
-        if let headerPod = response.value(forHTTPHeaderField: "pod")?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !headerPod.isEmpty, headerPod.allSatisfy({ $0.isASCII && $0.isNumber }) {
-            return headerPod
-        }
-        if let location = response.value(forHTTPHeaderField: "Location"),
-           let url = URL(string: location, relativeTo: response.url)?.absoluteURL,
-           let host = url.host, let parsed = podFromHost(host) {
-            return parsed
-        }
-        if let host = response.url?.host, let parsed = podFromHost(host) { return parsed }
-        return current
-    }
-
-    nonisolated private static func podFromHost(_ host: String) -> String? {
-        let prefix = "buy.itunes.apple.com"
-        guard host.hasPrefix("p"), host.hasSuffix(prefix) else { return nil }
-        let digits = host.dropFirst().dropLast(prefix.count)
-        return !digits.isEmpty && digits.allSatisfy({ $0.isASCII && $0.isNumber }) ? String(digits) : nil
-    }
-
-}

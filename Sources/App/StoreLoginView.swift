@@ -67,14 +67,14 @@ struct StoreLoginView: View {
         busy = true; message = ""
         let e = email, p = password
         password = ""
-        Task {
+        Task { @MainActor in
             do {
-                try await store.signIn(email: e, password: p) { [weak self] in
-                    await self?.waitForCode()
+                try await store.signIn(email: e, password: p) { [self] in
+                    await waitForCode()
                 }
-                await MainActor.run { self.busy = false; self.dismiss() }
+                busy = false; dismiss()
             } catch {
-                await MainActor.run { self.busy = false; self.message = error.localizedDescription }
+                busy = false; message = error.localizedDescription
             }
         }
     }
