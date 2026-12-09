@@ -83,8 +83,8 @@ public final class AppleIDSession: ObservableObject {
     /// 当前会话（登录成功后由后端返回）。签名与下载共用它。
     public private(set) var session: AppleSession?
 
-    /// 后端可替换；默认 stub。
-    public var backend: any AppleBackendProtocol = StubAppleBackend()
+    /// 版本列表/下载走 App Store store 后端（独立 store 登录）。
+    public var backend: any AppleBackendProtocol = StoreAppleBackend()
 
     private var codeContinuation: CheckedContinuation<Result<String, Error>, Never>?
     private var challenge: TwoFactorChallenge = .code
