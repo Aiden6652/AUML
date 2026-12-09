@@ -69,7 +69,9 @@ public struct StubInstallBackend: InstallBackendProtocol {
     public init() {}
     public func install(signedIPA: URL, bundleID: String,
                         progress: @Sendable @escaping (String) -> Void) async throws {
-        throw BackendError.coreNotIntegrated("原生安装 (ipadn NativeInstall / idevice Rust core)")
+        throw BackendError.coreNotIntegrated(
+            "原生安装：需 LocalDevVPN entitlement + Rust NativeInstall dylib。AUML 已产出 signed IPA，请用 SideStore / AltStore 安装"
+        )
     }
 }
 

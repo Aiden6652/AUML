@@ -49,7 +49,9 @@ public struct StubAppleBackend: AppleBackendProtocol {
     public func listVersions(session: AppleSession) async throws -> [AUVersion] { [] }
     public func download(version: AUVersion, session: AppleSession,
                          progress: @Sendable @escaping (String) -> Void) async throws -> URL {
-        throw BackendError.coreNotIntegrated("App Store IPA 下载 (ipadn AppleAuth)")
+        throw BackendError.coreNotIntegrated(
+            "App Store IPA 下载：需 ipadn SAP 签名 core（Go WASM+Unicorn，v2.3.6+ 闭源）。请先用 ipadn 下载并解密该版本 IPA，再在 AUML 里「导入 IPA」继续"
+        )
     }
 }
 
