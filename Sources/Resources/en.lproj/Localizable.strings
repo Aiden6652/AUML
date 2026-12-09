@@ -121,3 +121,15 @@
 "log.empty" = "No logs yet. Steps will appear here after launch.";
 "settings.general" = "General";
 "auth.notIntegrated" = "Apple ID sign-in core is not integrated yet; sign-in will fail. Use 'Import IPA' + 'Certificate signing' instead, or switch method in Settings.";
+"auth.sideSign.hint" = "Free signing with your own Apple ID (7 days). Sign-in needs an anisette server (change node in Settings). Password is never stored.";
+"anisette.title" = "Anisette Server";
+"anisette.section" = "Apple ID Sign-in";
+"anisette.footer" = "Switch node if sign-in returns 403/503. Domestic node is preferred by default.";
+"anisette.builtin" = "Built-in nodes";
+"anisette.custom" = "Custom server";
+"anisette.custom.footer" = "Enter your own anisette v3 server; the successful node is remembered.";
+"anisette.saveCustom" = "Save custom address";
+"anisette.test" = "Test current server";
+"anisette.testing" = "Testing…";
+"anisette.test.ok" = "✓ Connected";
+"anisette.test.fail" = "✗ Failed, try another node";

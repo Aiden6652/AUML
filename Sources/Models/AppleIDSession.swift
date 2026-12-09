@@ -102,27 +102,53 @@ public final class AppleIDSession: ObservableObject {
         stage = .signingIn
         appendLog("Apple ID：正在登录 \(email)…")
 
-        let challengeHandler: @Sendable (TwoFactorChallenge) async -> String = { [weak self] ch in
+        // SideSign 真实登录（anisette + SRP + 2FA）。
+        // verificationHandler 在 @Sendable 上下文里请求验证码：切回 MainActor 挂起，
+        // 等 UI 调 submit2FA 唤醒 codeContinuation。
+        let codeProvider: @Sendable () async throws -> String = { [weak self] in
             guard let self else { return "" }
-            // 挂起，等 UI 调 submit2FA/cancel2FA 唤醒
             let code: Result<String, Error> = await withCheckedContinuation { (cont: CheckedContinuation<Result<String, Error>, Never>) in
                 Task { @MainActor in
-                    self.challenge = ch
-                    self.stage = .awaiting2FA(ch)
+                    self.stage = .awaiting2FA(.code)
                     self.codeContinuation = cont
                 }
             }
             switch code {
             case .success(let c): return c
-            case .failure: return ""
+            case .failure(let e): throw e
+            }
+        }
+        let onChallenge: @Sendable (Side2FAChallenge) -> Void = { [weak self] ch in
+            Task { @MainActor in
+                guard let self else { return }
+                switch ch {
+                case .trustedDevice:
+                    self.stage = .awaiting2FA(.code)
+                    self.appendLog("Apple ID：请在受信任设备上确认，或输入验证码")
+                case .sms(let phones):
+                    let hint = phones.first?.number
+                    self.stage = .awaiting2FA(.sms(phoneHint: hint))
+                    self.appendLog("Apple ID：短信验证码已发往 \(hint ?? "受信任号码")")
+                case .voice(let phones):
+                    let hint = phones.first?.number
+                    self.stage = .awaiting2FA(.sms(phoneHint: hint))
+                case .selectMethod(let preferred):
+                    self.appendLog("Apple ID：2FA 方式 \(preferred)")
+                }
             }
         }
 
         do {
-            let s = try await backend.signIn(email: email, password: password, onChallenge: challengeHandler)
-            self.session = s
+            try await SideSignBackend.shared.signIn(
+                email: email, password: password,
+                onChallenge: onChallenge, codeProvider: codeProvider
+            )
+            // 登录态存进 AppleSession.opaque（编码 Session），供签名/下载共用。
+            let sess = SideSignBackend.shared.session
+            let opaque = try? JSONEncoder().encode(sess)
+            self.session = AppleSession(email: email, opaque: opaque ?? Data())
             stage = .signedIn(email)
-            appendLog("Apple ID：登录成功")
+            appendLog("Apple ID：登录成功（SideSign）")
         } catch {
             stage = .failed(error.localizedDescription)
             appendLog("✗ \(error.localizedDescription)")

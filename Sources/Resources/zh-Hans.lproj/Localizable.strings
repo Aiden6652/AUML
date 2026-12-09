@@ -131,3 +131,15 @@
 "log.empty" = "暂无日志，启动后这里会显示每一步的详细信息。";
 "settings.general" = "通用";
 "auth.notIntegrated" = "Apple ID 登录核心尚未接入，登录会失败。可先用「导入 IPA」+「证书签名」完成安装，或在设置里切换其它方式。";
+"auth.sideSign.hint" = "用你自己的 Apple ID 免费签名（7天有效）。登录需联网连接 anisette 服务器，可在设置里更换节点。密码不会保存。";
+"anisette.title" = "Anisette 服务器";
+"anisette.section" = "Apple ID 登录";
+"anisette.footer" = "登录报 403/503 时更换节点即可。默认优先国内直连节点。";
+"anisette.builtin" = "内置节点";
+"anisette.custom" = "自定义服务器";
+"anisette.custom.footer" = "可填自建 anisette v3 服务器地址，登录后自动记住成功的节点。";
+"anisette.saveCustom" = "保存自定义地址";
+"anisette.test" = "测试当前服务器";
+"anisette.testing" = "测试中…";
+"anisette.test.ok" = "✓ 连接正常";
+"anisette.test.fail" = "✗ 连接失败，换个节点试试";

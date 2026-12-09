@@ -28,6 +28,25 @@ struct SettingsView: View {
                     }
 
                     Section {
+                        NavigationLink {
+                            AnisetteServerView()
+                        } label: {
+                            HStack {
+                                Image(systemName: "server.rack").foregroundStyle(AUTheme.accent2)
+                                Text(L("anisette.title"))
+                                Spacer()
+                                Text(AnisetteServerStore.activeAddress)
+                                    .font(.caption).foregroundStyle(AUTheme.textSub)
+                                    .lineLimit(1)
+                            }
+                        }
+                    } header: {
+                        Text(L("anisette.section")).foregroundStyle(AUTheme.textSub)
+                    } footer: {
+                        Text(L("anisette.footer")).font(.footnote)
+                    }
+
+                    Section {
                         HStack {
                             Image(systemName: "info.circle").foregroundStyle(AUTheme.accent2)
                             Text(L("settings.version"))
@@ -80,5 +99,91 @@ struct LanguagePickerView: View {
         }
         .navigationTitle(L("settings.language"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// anisette 服务器选择：内置节点（国内直连优先）+ 自定义地址。
+/// 登录报 403/503/-80045 时换节点即可，解决国内公共节点不稳。
+struct AnisetteServerView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected = AnisetteServerStore.selected
+    @State private var custom = AnisetteServerStore.custom ?? ""
+    @State private var testing = false
+    @State private var testResult = ""
+
+    var body: some View {
+        ZStack {
+            AUTheme.bgGradient().ignoresSafeArea()
+            List {
+                Section {
+                    ForEach(AnisetteServerStore.builtin, id: \.self) { addr in
+                        Button {
+                            selected = addr
+                            AnisetteServerStore.selected = addr
+                            AnisetteServerStore.custom = nil
+                        } label: {
+                            HStack {
+                                Text(addr).font(.caption).foregroundStyle(AUTheme.text)
+                                Spacer()
+                                if selected == addr && AnisetteServerStore.custom == nil {
+                                    Image(systemName: "checkmark").foregroundStyle(AUTheme.accent2)
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text(L("anisette.builtin")).foregroundStyle(AUTheme.textSub)
+                }
+
+                Section {
+                    TextField("https://your-anisette-server", text: $custom)
+                        .textContentType(.URL)
+                        .keyboardType(.URL)
+                        .autocapitalization(.none)
+                        .autocorrectionDisabled()
+                        .foregroundStyle(AUTheme.text)
+                    Button {
+                        AnisetteServerStore.custom = custom.isEmpty ? nil : custom
+                        if !custom.isEmpty { selected = custom }
+                    } label: {
+                        Text(L("anisette.saveCustom")).foregroundStyle(AUTheme.accent2)
+                    }
+                } header: {
+                    Text(L("anisette.custom")).foregroundStyle(AUTheme.textSub)
+                } footer: {
+                    Text(L("anisette.custom.footer")).font(.footnote)
+                }
+
+                Section {
+                    Button {
+                        Task { await testServer() }
+                    } label: {
+                        HStack {
+                            if testing { ProgressView() }
+                            Text(L("anisette.test")).foregroundStyle(AUTheme.accent2)
+                        }
+                    }
+                    .disabled(testing)
+                    if !testResult.isEmpty {
+                        Text(testResult).font(.caption).foregroundStyle(AUTheme.textSub)
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+        }
+        .navigationTitle(L("anisette.title"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func testServer() async {
+        testing = true
+        testResult = L("anisette.testing")
+        defer { testing = false }
+        guard let url = try? AnisetteServerStore.url() else {
+            testResult = L("anisette.test.fail")
+            return
+        }
+        let ok = await AnisetteDataManager.validateServer(url: url, strict: false)
+        testResult = ok ? L("anisette.test.ok") : L("anisette.test.fail")
     }
 }
