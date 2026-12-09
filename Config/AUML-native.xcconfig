@@ -1,0 +1,5 @@
+// AUML native install link flags.
+// 仓库中默认不含 force_load —— 本地/无 Rust 环境也能编译，原生安装运行时降级为引导。
+// CI 里 cargo 交叉编译出 libipadn_native.a 后，通过环境变量 AUML_OTHER_LDFLAGS 注入
+// force_load 再 archive，从而把 iPadnNative* 符号编进 Mach-O（Swift 侧 dlsym 才能找到）。
+OTHER_LDFLAGS = $(inherited) $(AUML_OTHER_LDFLAGS)

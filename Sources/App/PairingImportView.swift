@@ -72,6 +72,12 @@ public enum PairingStore {
                  .appendingPathComponent("pairingFile.plist")
     }
 
+    /// 已导入则返回 URL，否则 nil（供原生安装/JIT 共用同一份 RPPairing）。
+    public static func pairingURLInDocuments() -> URL? {
+        let url = pairingURL(in: documents())
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
     public static func importPairing(from src: URL) throws {
         let dir = documents().appendingPathComponent("StikJIT", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

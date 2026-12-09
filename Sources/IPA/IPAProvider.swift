@@ -70,15 +70,41 @@ public struct StubInstallBackend: InstallBackendProtocol {
     public func install(signedIPA: URL, bundleID: String,
                         progress: @Sendable @escaping (String) -> Void) async throws {
         throw BackendError.coreNotIntegrated(
-            "原生安装：需 LocalDevVPN entitlement + Rust NativeInstall dylib。AUML 已产出 signed IPA，请用 SideStore / AltStore 安装"
+            "原生安装：当前包未编入 NativeInstall 组件。请用 SideStore / AltStore 安装 AUML 产出的 signed IPA"
         )
     }
 }
 
-public final class InstallService {
-    public static var backend: any InstallBackendProtocol = StubInstallBackend()
+/// 原生安装后端：Rust staticlib 编进包时走 installd 通道（保 App Store 购买记录），
+/// 运行时 dlsym 找不到符号则明确报错，UI 走 SideStore 引导。
+public struct NativeInstallBackend: InstallBackendProtocol {
+    public init() {}
+    public func install(signedIPA: URL, bundleID: String,
+                        progress: @Sendable @escaping (String) -> Void) async throws {
+        guard NativeInstaller.isAvailable else {
+            throw NativeInstallError.unavailable
+        }
+        guard let pairing = PairingStore.pairingURLInDocuments() else {
+            throw NativeInstallError.noPairing
+        }
+        try NativeInstaller.validatePairingFile(Data(contentsOf: pairing))
+        _ = try await NativeInstaller.install(package: signedIPA, bundleID: bundleID, pairingFile: pairing) { phase in
+            switch phase {
+            case .connecting:        progress("连接本机安装服务…")
+            case .uploading(let f):  progress("上传 IPA \(Int(f * 100))%")
+            case .installing(let f): progress("系统安装 \(Int(f * 100))%")
+            }
+        }
+        progress("原生安装完成")
+    }
+}
 
-    /// 用 LocalDevVPN + minimuxer 的 installd 通道原生安装（保留 App Store 更新能力）。
+public final class InstallService {
+    /// 编进 Rust 库时用原生安装，否则明确报错引导。
+    public static var backend: any InstallBackendProtocol =
+        NativeInstaller.isAvailable ? NativeInstallBackend() : StubInstallBackend()
+
+    /// 用 LocalDevVPN + RPPairing 的 installd 通道原生安装（保留 App Store 更新能力）。
     public static func install(_ signedIPA: URL, _ progress: @escaping (String) -> Void) async throws {
         try await backend.install(signedIPA: signedIPA, bundleID: LaunchFlow.auBundleID, progress: progress)
     }

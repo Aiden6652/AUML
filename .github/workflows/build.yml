@@ -22,6 +22,27 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      # 原生安装：把 ipadn 的 Rust staticlib (idevice, MIT) 交叉编译成 aarch64-apple-ios。
+      # 纯 Rust 无 Apple SDK 依赖；编译成功后把 force_load 写进 xcconfig，
+      # 让 iPadnNative* 符号编进 Mach-O。失败则保留默认 xcconfig（原生安装降级为引导）。
+      - name: Build NativeInstall Rust staticlib
+        working-directory: Vendor/NativeInstall
+        run: |
+          set -e
+          rustup target add aarch64-apple-ios
+          export IPHONEOS_DEPLOYMENT_TARGET=16.0
+          export CARGO_TARGET_DIR="$GITHUB_WORKSPACE/build/native-work"
+          cargo build --locked --release --target aarch64-apple-ios
+          LIB="$CARGO_TARGET_DIR/aarch64-apple-ios/release/libipadn_native.a"
+          test -f "$LIB"
+          for s in iPadnNativeInstall iPadnNativeLookup iPadnNativeList iPadnNativeCancel iPadnNativeFree iPadnNativePair iPadnNativePairCancel; do
+            grep -aq "_$s" "$LIB" || { echo "missing symbol $s"; exit 1; }
+          done
+          mkdir -p "$GITHUB_WORKSPACE/build/native"
+          cp "$LIB" "$GITHUB_WORKSPACE/build/native/libipadn_native.a"
+          echo "native staticlib built: $(du -h "$LIB" | cut -f1)"
+          echo "AUML_OTHER_LDFLAGS=-Wl,-force_load,$GITHUB_WORKSPACE/build/native/libipadn_native.a -Wl,-export_dynamic -lresolv -liconv" >> "$GITHUB_ENV"
+
       - name: Download StikJIT.xcframework
         run: |
           mkdir -p Frameworks
@@ -66,6 +87,7 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
+            AUML_OTHER_LDFLAGS="$AUML_OTHER_LDFLAGS" \
             archive
 
       # 从 .xcarchive 里的 .app 手动打包 unsigned IPA（跳过需要签名的 exportArchive）。

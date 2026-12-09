@@ -31,6 +31,9 @@ targets:
   AUML:
     type: application
     platform: iOS
+    configFiles:
+      Debug: Config/AUML-native.xcconfig
+      Release: Config/AUML-native.xcconfig
     sources:
       - path: Sources              # .lproj 由 xcodegen 自动识别为本地化资源
       - path: Vendor/FairPlayCore/FairPlayCore.c
