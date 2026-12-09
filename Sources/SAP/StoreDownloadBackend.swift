@@ -15,7 +15,7 @@ public enum StoreDownloadConfig {
     /// Among Us 的 iTunes App ID。
     public static let amongUsAppID = "1162691001"
     /// 版本列表数据源（第三方公开 API，不需登录）。
-    public static let versionSources: [VersionSource] = [
+    static let versionSources: [VersionSource] = [
         VersionSource(name: "Timbrd", urlTemplate: "https://api.timbrd.com/apple/app-version/index.php?id={id}", containerKey: "", reverse: true),
         VersionSource(name: "Bilin", urlTemplate: "https://apis.bilin.eu.org/history/{id}", containerKey: "data", reverse: false),
         VersionSource.iosDump
@@ -83,7 +83,7 @@ public final class StoreAccount: ObservableObject {
     }
 
     public func signOut() {
-        if let id = service.activeID { service.remove(id) }
+        if let id = service.activeID { try? service.remove(id) }
         isLoggedIn = false
         email = ""
     }
