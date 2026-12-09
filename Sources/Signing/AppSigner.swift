@@ -81,9 +81,10 @@ public struct SideSignService: SigningService {
     private func signWithAppleID(ipa: URL, bundleID: String,
                                  progress: @escaping (SigningStage) -> Void) async throws -> URL {
         guard SideSignBackend.shared.isLoggedIn else { throw BackendError.needsLogin }
-        let signed = try await SideSignBackend.shared.signIPA(ipa: ipa, bundleID: bundleID) { _ in
-            Task { @MainActor in progress(.signing) }
-        }
+        progress(.signing)
+        // signIPA 内部进度走 @Sendable 闭包，不捕获非 Sendable 的 progress；
+        // 细分阶段统一报 .signing，完成/失败由调用方处理。
+        let signed = try await SideSignBackend.shared.signIPA(ipa: ipa, bundleID: bundleID) { _ in }
         progress(.done)
         return signed
     }
