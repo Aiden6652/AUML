@@ -10,7 +10,10 @@ import Foundation
 public final class AppSigner {
 
     /// 可替换的签名后端。默认 SideSign（Apple ID 免费证书）+ 证书路径仍待接入。
-    public static var backend: any SigningService = SideSignService()
+    /// 用计算属性避免 nonisolated 上下文调用 @MainActor 隔离的 init。
+    public static var backend: any SigningService { backendOverride ?? SideSignService() }
+    private static var backendOverride: (any SigningService)?
+    public static func setBackend(_ service: any SigningService?) { backendOverride = service }
 
     @MainActor
     public static func sign(

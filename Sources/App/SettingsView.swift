@@ -2,6 +2,7 @@
 //  设置页：语言在里面选（不是按钮三语切换），改完立即生效。Starlight 深色风格。
 
 import SwiftUI
+import SideSign
 
 struct SettingsView: View {
     @ObservedObject var lang: LanguageManager
