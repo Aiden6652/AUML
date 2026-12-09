@@ -64,16 +64,7 @@ public struct SideSignService: SigningService {
                      progress: @escaping (SigningStage) -> Void) async throws -> URL {
         switch credential {
         case .appleID:
-            let loggedIn = await MainActor.run { SideSignBackend.shared.isLoggedIn }
-            guard loggedIn else { throw BackendError.needsLogin }
-            let signed = try await MainActor.run {
-                try await SideSignBackend.shared.signIPA(ipa: ipa, bundleID: bundleID) { _ in
-                    Task { @MainActor in progress(.signing) }
-                }
-            }
-            progress(.done)
-            return signed
-
+            return try await signWithAppleID(ipa: ipa, bundleID: bundleID, progress: progress)
         case .certificate(let p12, let provision, let password):
             // 用户自带 p12 + 描述文件：SideSign 的 CodeSignKit 也能做，
             // 但需要 p12 密码解析，走 CodeSignKit 的 PKCS12Parser。暂给明确提示。
@@ -84,5 +75,16 @@ public struct SideSignService: SigningService {
             progress(.signing)
             throw BackendError.coreNotIntegrated("证书重签 (CodeSignKit PKCS12 接入中；请先用 Apple ID 签名)")
         }
+    }
+
+    @MainActor
+    private func signWithAppleID(ipa: URL, bundleID: String,
+                                 progress: @escaping (SigningStage) -> Void) async throws -> URL {
+        guard SideSignBackend.shared.isLoggedIn else { throw BackendError.needsLogin }
+        let signed = try await SideSignBackend.shared.signIPA(ipa: ipa, bundleID: bundleID) { _ in
+            Task { @MainActor in progress(.signing) }
+        }
+        progress(.done)
+        return signed
     }
 }
