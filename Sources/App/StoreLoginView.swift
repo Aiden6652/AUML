@@ -70,7 +70,7 @@ struct StoreLoginView: View {
         Task { @MainActor in
             do {
                 try await store.signIn(email: e, password: p) { [self] in
-                    await waitForCode()
+                    try await waitForCode()
                 }
                 busy = false; dismiss()
             } catch {

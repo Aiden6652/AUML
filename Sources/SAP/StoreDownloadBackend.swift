@@ -106,7 +106,8 @@ public final class StoreDownloadBackend {
         var seen = Set<String>()
         for source in StoreDownloadConfig.versionSources where source.enabled {
             do {
-                let versions = try await MacStoreOfferService.fetch(StoreDownloadConfig.amongUsAppID, source: source)
+                // 直接用 HTTPClient 解析版本历史，绕开 MacStoreOfferService 的复杂依赖。
+                let versions = try await Self.fetchVersions(source: source)
                 for v in versions where seen.insert(v.id).inserted {
                     result.append(AUVersion(
                         id: v.id,
@@ -126,6 +127,29 @@ public final class StoreDownloadBackend {
         result.sort { compareVersion($0.version, $1.version) }
         guard !result.isEmpty else { throw StoreDownloadError.noVersion }
         return result
+    }
+
+    /// 从单个第三方数据源解析版本历史（external_identifier + bundle_version）。
+    private static func fetchVersions(source: VersionSource) async throws -> [(id: String, version: String)] {
+        guard let url = source.url(for: StoreDownloadConfig.amongUsAppID) else {
+            throw StoreDownloadError.downloadFailed("\(source.name)：接口地址无效")
+        }
+        let object = try await HTTPClient.shared.json(url)
+        let value: Any? = source.containerKey.isEmpty ? object : (object as? [String: Any])?[source.containerKey]
+        guard let records = value as? [[String: Any]] else {
+            throw StoreDownloadError.downloadFailed("\(source.name)：无法读取版本列表")
+        }
+        let ordered = source.reverse ? Array(records.reversed()) : records
+        var seen = Set<String>()
+        var out: [(id: String, version: String)] = []
+        for record in ordered.prefix(2000) {
+            let id = plistString(record["external_identifier"])
+            guard !id.isEmpty, id.allSatisfy({ $0.isASCII && $0.isNumber }), seen.insert(id).inserted else { continue }
+            let version = plistString(record["bundle_version"])
+            guard !version.isEmpty else { continue }
+            out.append((id: id, version: version))
+        }
+        return out
     }
 
     private func compareVersion(_ a: String, _ b: String) -> Bool {
