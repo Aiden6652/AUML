@@ -1052,6 +1052,3 @@ enum AppleLoginResponse {
         return ToolError.message(message.isEmpty ? AppText.text("Apple 未返回登录信息，请检查账号后重试。") : message)
     }
 }
-
-#if DEBUG
-extension AppleService {
