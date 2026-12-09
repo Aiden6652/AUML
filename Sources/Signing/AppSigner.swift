@@ -10,12 +10,8 @@ import Foundation
 public final class AppSigner {
 
     /// 可替换的签名后端。默认 SideSign（Apple ID 免费证书）+ 证书路径仍待接入。
-    /// 用计算属性避免 nonisolated 上下文调用 @MainActor 隔离的 init。
-    public static var backend: any SigningService { backendOverride ?? SideSignService() }
-    private static var backendOverride: (any SigningService)?
-    public static func setBackend(_ service: any SigningService?) { backendOverride = service }
+    public static var backend: any SigningService = SideSignService()
 
-    @MainActor
     public static func sign(
         ipa: URL,
         credential: SigningCredential,
@@ -64,16 +60,16 @@ public struct StubSigningService: SigningService {
 public struct SideSignService: SigningService {
     public init() {}
 
-    @MainActor
     public func sign(ipa: URL, credential: SigningCredential, bundleID: String,
                      progress: @escaping (SigningStage) -> Void) async throws -> URL {
         switch credential {
         case .appleID:
-            guard SideSignBackend.shared.isLoggedIn else {
-                throw BackendError.needsLogin
-            }
-            let signed = try await SideSignBackend.shared.signIPA(ipa: ipa, bundleID: bundleID) { msg in
-                Task { @MainActor in progress(.signing) }
+            let loggedIn = await MainActor.run { SideSignBackend.shared.isLoggedIn }
+            guard loggedIn else { throw BackendError.needsLogin }
+            let signed = try await MainActor.run {
+                try await SideSignBackend.shared.signIPA(ipa: ipa, bundleID: bundleID) { _ in
+                    Task { @MainActor in progress(.signing) }
+                }
             }
             progress(.done)
             return signed

@@ -52,7 +52,6 @@ public enum SigningStage: Sendable {
 }
 
 /// 签名服务协议
-@MainActor
 public protocol SigningService {
     func sign(
         ipa: URL,
