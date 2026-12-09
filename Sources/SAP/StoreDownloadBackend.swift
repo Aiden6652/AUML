@@ -69,7 +69,7 @@ public final class StoreAccount: ObservableObject {
         do {
             try await service.login(email: email, password: password, code: "", useCache: true)
         } catch {
-            guard let appleError = error as? AppleLoginError, appleError == .verificationRequired else {
+            guard let appleError = error as? AppleLoginError, case .verificationRequired = appleError else {
                 appendLog("✗ 商店登录失败: \(error.localizedDescription)")
                 throw error
             }
@@ -106,7 +106,7 @@ public final class StoreDownloadBackend {
         var seen = Set<String>()
         for source in StoreDownloadConfig.versionSources where source.enabled {
             do {
-                let versions = try await StoreService.fetch(StoreDownloadConfig.amongUsAppID, source: source)
+                let versions = try await MacStoreOfferService.fetch(StoreDownloadConfig.amongUsAppID, source: source)
                 for v in versions where seen.insert(v.id).inserted {
                     result.append(AUVersion(
                         id: v.id,
