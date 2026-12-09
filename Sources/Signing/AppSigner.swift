@@ -66,15 +66,26 @@ public struct SideSignService: SigningService {
         case .appleID:
             return try await signWithAppleID(ipa: ipa, bundleID: bundleID, progress: progress)
         case .certificate(let p12, let provision, let password):
-            // 用户自带 p12 + 描述文件：SideSign 的 CodeSignKit 也能做，
-            // 但需要 p12 密码解析，走 CodeSignKit 的 PKCS12Parser。暂给明确提示。
-            guard FileManager.default.fileExists(atPath: p12.path),
-                  FileManager.default.fileExists(atPath: provision.path) else {
-                throw SigningError.fileMissing("证书文件")
-            }
-            progress(.signing)
-            throw BackendError.coreNotIntegrated("证书重签 (CodeSignKit PKCS12 接入中；请先用 Apple ID 签名)")
+            return try await signWithCertificate(ipa: ipa, p12: p12,
+                                                 provision: provision, password: password,
+                                                 progress: progress)
         }
+    }
+
+    @MainActor
+    private func signWithCertificate(ipa: URL, p12: URL, provision: URL,
+                                     password: String?,
+                                     progress: @escaping (SigningStage) -> Void) async throws -> URL {
+        guard FileManager.default.fileExists(atPath: p12.path),
+              FileManager.default.fileExists(atPath: provision.path) else {
+            throw SigningError.fileMissing("证书文件")
+        }
+        progress(.signing)
+        let signed = try await SideSignBackend.shared.signIPAWithCertificate(
+            ipa: ipa, p12: p12, provision: provision, password: password
+        ) { _ in }
+        progress(.done)
+        return signed
     }
 
     @MainActor

@@ -197,6 +197,50 @@ public final class SideSignBackend {
         return out
     }
 
+    /// 用户自带 p12 + 描述文件重签：不联网、不消耗 Apple ID 开发者门户额度。
+    /// 用 SideSign 的 KeyStore 解析 PKCS#12、ProvisioningProfile 解析 mobileprovision，
+    /// 再交给同一个 CodeSigner 做 Mach-O 重签。profile 的 team/bundle 以用户导入的文件为准。
+    public func signIPAWithCertificate(
+        ipa: URL,
+        p12: URL,
+        provision: URL,
+        password: String?,
+        progress: @escaping @Sendable (String) -> Void
+    ) async throws -> URL {
+        progress("读取 p12 证书…")
+        let p12Data = try Data(contentsOf: p12)
+        let keyStore = try KeyStore(p12Data: p12Data, password: password ?? "")
+
+        progress("读取描述文件…")
+        let profileData = try Data(contentsOf: provision)
+        let profile = try ProvisioningProfile(data: profileData)
+        let team = Team(identifier: profile.teamIdentifier,
+                        name: profile.teamName,
+                        type: .free)
+
+        progress("解包 IPA…")
+        let fm = FileManager.default
+        let work = fm.temporaryDirectory.appendingPathComponent("certsign-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: work, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: work) }
+        try fm.unzipItem(at: ipa, to: work)
+        guard let app = try fm.contentsOfDirectory(at: work.appendingPathComponent("Payload"),
+                                                   includingPropertiesForKeys: nil)
+                .first(where: { $0.pathExtension == "app" }) else {
+            throw SideSignError.signFailed("IPA 里没有 .app")
+        }
+
+        progress("用证书重签 Mach-O…")
+        let signer = AppBundleSigner(team: team, keyStore: keyStore)
+        try await signer.signApp(at: app, provisioningProfiles: [profile])
+
+        progress("重新打包…")
+        let out = fm.temporaryDirectory.appendingPathComponent("signed-\(UUID().uuidString).ipa")
+        try fm.zipItem(at: work, to: out, compressionMethod: .deflate)
+        progress("签名完成")
+        return out
+    }
+
     private func deviceUDID() -> String {
         #if canImport(UIKit)
         return UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString

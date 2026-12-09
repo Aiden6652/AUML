@@ -50,21 +50,31 @@ xcodebuild -scheme AUML -configuration Release -destination 'generic/platform=iO
 真机用自有证书重签（带 get-task-allow + App Groups）后侧载。
 
 ## 当前状态
-✅ 已完成：许可证策略、三语、首次语言引导、设置页、横竖屏 UI、App 图标修复、
-共享 Apple ID 登录 UI、版本选择 UI、证书文件选择、配对文件导入、全流程接线、
-JIT 封装（API 已核实）、内置 StikDebug 路由、合并脚本。
+✅ **真实接入（SideSign, AGPL-3.0）**：
+- Apple ID 登录（anisette v3 远程节点 + GrandSlam SRP-6a + 2FA）
+- Apple ID 免费开发证书签名（Developer Portal → 证书/设备/AppID/描述文件 → CodeSignKit 重签）
+- 用户自带 p12 + mobileprovision 重签（`KeyStore(p12Data:)` + `ProvisioningProfile(data:)` + `AppBundleSigner`）
+- 未越狱 FairPlay 解密、loader dylib 注入、JIT（StikJIT 内置）、私有 API 启动
 
-⚠️ 后端 core 未接入（用协议隔离，明确报错，不伪造成功）：
-- Apple ID 登录 + App Store 下载（ipadn `AppleAuth`，v2.3.6+ 闭源）
-- Apple ID / 证书重签（SideStore `apple-private-apis` Rust core）
-- 原生安装（ipadn `idevice` Rust core + LocalDevVPN）
+✅ 已完成：许可证策略、三语、首次语言引导、设置页、横竖屏 UI、App 图标、
+共享登录 UI、版本选择 UI、证书/配对文件导入、全流程接线、合并脚本。
 
-拿到这些 core 后，替换 `AppleIDSession.backend` / `AppSigner.backend` /
-`InstallService.backend` 三处即可全链路生效，UI 与流程无需改。
+⚠️ **受上游闭源 core 限制、AUML 内无法真实落地（明确报错，绝不伪造成功）**：
+- **App Store 已购版本下载**：ipadn 的下载请求必须带 FairPlay SAP 签名，
+  其实现是 WKWebView 跑 Go WASM + Unicorn 模拟苹果私有 .so；v2.3.6 起源码闭源。
+  → 当前路径：先用 ipadn 下载并解密 AU IPA，再用 AUML「导入 IPA」继续后续流程。
+- **原生安装（保 App Store 更新能力）**：需要 LocalDevVPN entitlement +
+  Rust NativeInstall dylib（`iPadnNativeInstall` 符号）走 installd 通道。
+  → 当前路径：AUML 产出 signed IPA，用 SideStore / AltStore 安装。
+
+两处仍以协议隔离（`AppleIDSession.backend` / `InstallService.backend`），
+未来拿到可编译的 core 时是单文件替换，UI 与流程无需改。
 
 ⚠️ 待真机验收：合并脚本 `C0b` 信号投递、StikJIT iOS 26 TXM 行为、AU 进程名（sysctl）。
 
 ## Honest notes
-- 三个重型 core 是闭源/大型原生模块，无法在 Linux 沙箱实现或验证；本仓库把它们
-  抽象成干净接口，UI 与流程 100% 完成，接 core 是单文件替换。
-- `apple-private-apis` 自述 "very early stage"，落地有风险。
+- 上面两个缺口是**大型原生/闭源模块**，不是几行 Swift 能补的：SAP core 依赖
+  WebKit+Go WASM+Unicorn 与苹果私有二进制；原生安装依赖苹果不发第三方的
+  LocalDevVPN entitlement。Linux 沙箱无法编译、验证，故不搬、不伪造。
+- AUML 把"登录 → 解密 → 注入 → 签名（含 p12）→ JIT → 启动"这条链做实，
+  下载/安装这两步用明确的引导文案衔接外部工具，而不是给一个假的成功。
