@@ -143,3 +143,15 @@
 "anisette.testing" = "测试中…";
 "anisette.test.ok" = "✓ 连接正常";
 "anisette.test.fail" = "✗ 连接失败，换个节点试试";
+
+/* Air 风格启动器骨架 / 下载中心 / 模组商店预告 */
+"tab.download" = "下载";
+"download.title" = "下载中心";
+"download.sub" = "选版本下载或导入 IPA，装好后回首页一键启动";
+"download.action" = "获取游戏";
+"download.hint" = "选版本下载会用你的 App Store 账号拉取已购的 Among Us；导入 IPA 则直接用本机已有文件。两条路装出来的包都会保留原 bundle id，PC 联机不受影响。";
+"info.current" = "当前配置";
+"store.title" = "模组商店";
+"store.coming" = "AU 模组商店即将上线";
+"store.soon" = "筹备中";
+"store.desc" = "后续这里可直接浏览、安装 Among Us 模组，不用再手动找 dylib。";

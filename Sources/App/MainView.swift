@@ -1,34 +1,39 @@
 //  NebulaLauncher/Sources/App/MainView.swift
-//  主界面：Starlight 风格 —— 底部 Tab（首页 / 配置 / 日志）。
-//  启动按钮常驻屏幕最下方（LaunchDock，TabBar 上方），三个 Tab 都可见。
-//  所有 sheet 统一挂在这里，子页只负责展示与触发。
+//  主界面：Air(Amethyst) 风格启动器骨架 —— 左图标栏 / 右信息面板 / 底部启动栏 +
+//  四个内容页（首页 / 下载 / 配置 / 日志）。竖屏自动切为顶部标签栏单列。
+//  所有 sheet 统一挂在这里，子页只负责展示与触发；核心逻辑全部复用 LaunchFlow。
 
 import SwiftUI
 
 struct MainView: View {
     @ObservedObject var flow: LaunchFlow
     @EnvironmentObject var lang: LanguageManager
-    @State private var tab: Tab = .home
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var tab: String = "home"
     @State private var showSettings = false
 
-    enum Tab { case home, setup, log }
+    private let navItems: [LauncherNavItem] = [
+        LauncherNavItem(key: "home", icon: "house.fill", title: L("tab.home")),
+        LauncherNavItem(key: "download", icon: "square.and.arrow.down.fill", title: L("tab.download")),
+        LauncherNavItem(key: "setup", icon: "slider.horizontal.3", title: L("tab.setup")),
+        LauncherNavItem(key: "log", icon: "doc.text.magnifyingglass", title: L("main.log")),
+    ]
 
     var body: some View {
-        TabView(selection: $tab) {
-            dockified(NavigationStack { HomeView(flow: flow) })
-                .tabItem { Label(L("tab.home"), systemImage: "house.fill") }
-                .tag(Tab.home)
-
-            dockified(NavigationStack { SetupView(flow: flow) })
-                .tabItem { Label(L("tab.setup"), systemImage: "slider.horizontal.3") }
-                .tag(Tab.setup)
-
-            dockified(NavigationStack { LogView(flow: flow) })
-                .tabItem { Label(L("main.log"), systemImage: "doc.text.magnifyingglass") }
-                .tag(Tab.log)
+        LauncherShell(
+            sidebar: {
+                LauncherSidebar(selection: $tab, items: navItems) { showSettings = true }
+            },
+            info: { LauncherInfoPanel(flow: flow) },
+            dock: { LaunchDock(flow: flow) }
+        ) {
+            VStack(spacing: 0) {
+                if sizeClass != .regular {
+                    LauncherTopTabs(selection: $tab, items: navItems) { showSettings = true }
+                }
+                currentPage
+            }
         }
-        .tint(AUTheme.accent2)
-        .background(AUTheme.bgGradient().ignoresSafeArea())
         .sheet(isPresented: $showSettings) { SettingsView(lang: lang) }
         .sheet(isPresented: $flow.showLogin) { AppleIDLoginView(session: .shared) }
         .sheet(isPresented: $flow.showVersionPicker) {
@@ -38,17 +43,19 @@ struct MainView: View {
         .sheet(isPresented: $flow.showPairingImport) { PairingImportView(flow: flow) }
         .sheet(isPresented: $flow.showLoaderImport) { LoaderImportView(flow: flow) }
         .sheet(isPresented: $flow.showIPAImport) { IPAImportView(flow: flow) }
-        // 让子页能打开设置
         .environment(\.aumodOpenSettings, Binding(get: { showSettings }, set: { showSettings = $0 }))
     }
 
-    // 给每个 Tab 内容底部挂启动栏（在 TabBar 上方，不遮挡滚动内容）
     @ViewBuilder
-    private func dockified<V: View>(_ content: V) -> some View {
-        content
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                LaunchDock(flow: flow)
+    private var currentPage: some View {
+        NavigationStack {
+            switch tab {
+            case "download": DownloadHubView(flow: flow)
+            case "setup": SetupView(flow: flow)
+            case "log": LogView(flow: flow)
+            default: HomeView(flow: flow)
             }
+        }
     }
 }
 

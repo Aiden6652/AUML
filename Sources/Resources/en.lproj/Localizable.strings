@@ -133,3 +133,15 @@
 "anisette.testing" = "Testing…";
 "anisette.test.ok" = "✓ Connected";
 "anisette.test.fail" = "✗ Failed, try another node";
+
+/* Air-style launcher shell / download hub / mod store teaser */
+"tab.download" = "Download";
+"download.title" = "Download Hub";
+"download.sub" = "Pick a version or import an IPA, then start from Home";
+"download.action" = "Get Game";
+"download.hint" = "Download uses your App Store account to fetch your purchased Among Us; import IPA uses a local file. Both keep the original bundle id, so PC multiplayer still works.";
+"info.current" = "Current Setup";
+"store.title" = "Mod Store";
+"store.coming" = "AU Mod Store coming soon";
+"store.soon" = "Soon";
+"store.desc" = "Browse and install Among Us mods right here — no more hunting for dylibs manually.";
