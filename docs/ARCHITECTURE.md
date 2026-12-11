@@ -65,7 +65,7 @@
 | `Sources/JIT/JITEnabler.swift` | StikJIT.enableJIT 封装 | ✅ API 已核实源码 |
 | `Sources/JIT/JITMethodRouter.swift` | 内置 StikJIT / 等调试器路由 | ✅ 完成 |
 | `Sources/JIT/ProcessLauncher.swift` | 启动 AU + sysctl 查 PID | ✅ 完成 |
-| `Scripts/nebula-universal.js` | universal + brk#0x70 + SIGSEGV 合并脚本 | ✅ 语法通过 |
+| `Scripts/nebula-universal.js` | universal JIT bless + SIGSEGV 合并脚本（[R200] 已删 brk#0x70 代写） | ✅ 语法通过 |
 | `Sources/Signing/` | Apple ID 签名 + 证书签名（可替换 backend） | ⚠️ 接口完成，Rust core 未接入 |
 | `Sources/IPA/` | 解密/注入完成；下载走 AppleIDSession；原生安装可替换 backend | ⚠️ 两 backend 待接 core |
 

@@ -33,7 +33,7 @@ public final class JITEnabler {
         return .default(in: dir)
     }
 
-    /// 加载合并脚本 (universal JIT 协议 + Nebula brk#0x70 代写 + SIGSEGV 投递)
+    /// 加载合并脚本 (universal JIT 协议 + SIGSEGV 投递；[R200] 已移除 brk#0x70 代写)
     /// 并 base64 编码成 customBase64 注入。脚本是开发者固定资源，不是用户设置。
     public static func loadNebulaScript() throws -> StikJIT.Script {
         guard let url = Bundle.main.url(forResource: "nebula-universal", withExtension: "js") else {
@@ -92,7 +92,7 @@ public final class JITEnabler {
                     onLog(message)
                 }
             )
-            return .success(stages: ["DDI 就绪", "debugger attach", "Nebula 脚本完成(代写+JIT页bless+SIGSEGV转发)", "detach"])
+            return .success(stages: ["DDI 就绪", "debugger attach", "Nebula 脚本完成(JIT页bless+SIGSEGV转发)", "detach"])
         } catch {
             return .failure("enableJIT 失败: \(error)")
         }

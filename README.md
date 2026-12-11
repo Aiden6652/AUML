@@ -44,7 +44,7 @@ Sources/Launcher/    LaunchFlow 全流程编排
 Sources/Signing/     签名抽象 + 可替换 backend
 Sources/IPA/         解密/注入/原生安装(可替换 backend)
 Sources/JIT/         JITEnabler / JITMethodRouter / ProcessLauncher
-Scripts/             nebula-universal.js（JIT协议+brk#0x70+SIGSEGV 合并）
+Scripts/             nebula-universal.js（JIT页bless+SIGSEGV 合并；R200 已删代写）
 Vendor/              ipadn 参考源码 / FairPlayCore / optool
 docs/ARCHITECTURE.md 完整架构、许可证矩阵、后端接入点、验收点
 ```

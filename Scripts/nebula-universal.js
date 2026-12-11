@@ -2,8 +2,11 @@
 // Nebula Launcher — 合并 JIT 脚本 (StikJIT customBase64 注入)
 // ============================================================================
 // = StikJIT 官方 universal.js 的 TXM/JIT 页 bless 协议
-// + Nebula 的 brk #0x70 签名页代写 (332 次 inline hook 写回)
 // + R179 SIGSEGV 信号投递 (C<sig> 交回 mono handler 转 NRE)
+//
+// [R200] 已删除 brk #0x70 签名页代写：dylib 侧把签名 __TEXT 目标页换成匿名页后
+// hook 直接写成功，不再发 0x70，脚本不需要 m/M 写回，从根本上杜绝 332 次同步
+// 握手卡死 StikDebug。可见的 brk 只剩 JIT bless 的 0x68/0xf00d。
 //
 // 运行环境：StikJIT ScriptRunner (JavaScriptCore)，注入全局：
 //   get_pid() / send_command(str) / prepare_memory_region(addr,len) / log(msg)
@@ -17,7 +20,6 @@
 const CMD_DETACH = 0;
 const CMD_PREPARE_REGION = 1;
 const CMD_NEW_BREAKPOINTS = 2;
-const BRK_NEBULA_WRITE = 0x70;   // Nebula 签名页代写
 
 const commands = {
     [CMD_DETACH]: JIT26Detach,
@@ -26,15 +28,15 @@ const commands = {
 };
 const legacyCommands = {
     [0x68]: JIT26NewBreakpoints,
-    [0xf00d]: JIT26HandleBrk0xf00d,
-    [BRK_NEBULA_WRITE]: NebulaWrite   // ★ 合入 Nebula 代写 handler
+    [0xf00d]: JIT26HandleBrk0xf00d
+    // [R200] 移除 [0x70]: NebulaWrite —— dylib 不再发 0x70
 };
 
 const LOG_INFO = 1, LOG_VERBOSE = 2;
 let logLevel = LOG_INFO;
 function log_verbose(msg) { if (logLevel >= LOG_VERBOSE) log(msg); }
 
-let tid, x0, x1, x2, x16, pc;
+let tid, x0, x1, x16, pc;
 let detached = false;
 let continuesWithSignal = true;
 let pid = get_pid();
@@ -43,9 +45,7 @@ let attachResponse = send_command(`vAttach;${pid.toString(16)}`);
 log(`[Nebula] pid=${pid} attach=${attachResponse}`);
 
 let totalStops = 0;
-let validPatches = 0;
 let nebulaInvalid = 0;
-const CHUNK_SIZE = 0x4000n;             // 16KB，和 dylib kBrkChunk 对齐
 const sigsegvForward = {};              // [R179] pc -> 次数
 
 while (!detached) {
@@ -110,10 +110,9 @@ while (!detached) {
         continue;
     }
 
-    // legacy handler 需要 x0/x1（JIT26 也要 x2）
+    // legacy handler 需要 x0/x1（JIT 页 bless）
     tmpMatch = /00:(?<reg>[0-9a-f]{16});/.exec(stop); x0 = tmpMatch ? littleEndianHexStringToNumber(tmpMatch.groups['reg']) : null;
     tmpMatch = /01:(?<reg>[0-9a-f]{16});/.exec(stop); x1 = tmpMatch ? littleEndianHexStringToNumber(tmpMatch.groups['reg']) : null;
-    tmpMatch = /02:(?<reg>[0-9a-f]{16});/.exec(stop); x2 = tmpMatch ? littleEndianHexStringToNumber(tmpMatch.groups['reg']) : null;
 
     // 跳过 brk（pc+4）
     let pcPlus4 = numberToLittleEndianHexString(pc + 4n);
@@ -154,25 +153,7 @@ function JIT26HandleBrk0xf00d(brkResponse) {
     command(brkResponse);
 }
 
-// ★ brk 0x70：Nebula 签名页代写（dest=x0, src=x1, size=x2）
-function NebulaWrite(brkResponse) {
-    if (x0 === null || x1 === null || x2 === null || x2 === 0n) {
-        log(`[Nebula] 0x70 寄存器不全 x0=${x0} x1=${x1} x2=${x2}`);
-        nebulaInvalid++;
-        return;
-    }
-    if (x2 > 0x400000n) { log(`[Nebula] size 过大(>4MB) 跳过`); return; }
-    log(`[Nebula] patch #${validPatches + 1}: dest=0x${x0.toString(16)} src=0x${x1.toString(16)} size=0x${x2.toString(16)}`);
-    for (let i = 0n; i < x2; i += CHUNK_SIZE) {
-        let chunkSize = i + CHUNK_SIZE <= x2 ? CHUNK_SIZE : x2 - i;
-        let readRes = send_command(`m${(x1 + i).toString(16)},${chunkSize.toString(16)}`);
-        if (!readRes || readRes.length === 0) { log(`[Nebula] !! 读源失败 @0x${i.toString(16)}`); break; }
-        let wr = send_command(`M${(x0 + i).toString(16)},${chunkSize.toString(16)}:${readRes}`);
-        if (wr !== "OK") { log(`[Nebula] !! 写失败 @0x${i.toString(16)} resp=${wr}`); break; }
-    }
-    validPatches++;
-    log_verbose(`[Nebula] ✓ 已写回，累计 ${validPatches} 次`);
-}
+// [R200] NebulaWrite(brk 0x70 代写) 已删除 —— dylib 匿名页直写，不再发 0x70。
 
 // ============================================================================
 // utilities（来自 universal.js）
