@@ -1,19 +1,21 @@
-# AUML 架构设计
+# AUI Mod Loader 架构设计
 
+> AUI Mod Loader（Among Us iOS Mod Loader，旧称 AUML）。
 > 目标：设备端点一下 → 选版本 → 登录 Apple ID → 下载 AU IPA → 不越狱解密 → 签名安装 → 开 JIT（脚本自动挂载）→ 启动 AU。
 > 全程 0 电脑、玩家不用装/挂任何脚本、不用跳 StikDebug App。
 
 ## 仓库与许可证
 
-- **本仓库 AGPL-3.0**（借鉴 StikDebug AGPL-3.0 + SideStore AGPL-3.0）。
-- 主仓 `Aiden6652/Nebula-iOS-Port` 保持 **GPL-3.0-only**，不放任何 AGPL 代码。
+- **本仓库 GPL-3.0-only**（见 `LICENSE`）。主仓 `Aiden6652/Nebula-iOS-Port` 同为 GPL-3.0-only。
+- 合规原则：本仓库只含自研代码与 GPL 兼容依赖，**不含任何 AGPL 源码**。AGPL 项目（StikDebug）
+  只借鉴功能思路、不复制代码；AGPL 后端以协议隔离方式外置，不并入仓库。因此可合法以 GPL-3.0-only 分发。
 
 | 依赖 | 许可证 | 用法 |
 |---|---|---|
 | StikJIT (XCFramework) | MPL-2.0 | 静态链接，文件级 copyleft，不改其源文件即合规 |
-| StikDebug | AGPL-3.0 | 借鉴「导入配对文件 + enableJIT」功能，不复制其 UI |
-| SideStore/apple-private-apis | MPL-2.0 | Rust core 四个 crate，FFI 接入 |
-| ipadn | GPL-2.0-or-later | 复用 FairPlayCore.c / 下载协议（or-later 可并入 AGPL-3.0） |
+| StikDebug | AGPL-3.0 | 仅借鉴「导入配对文件 + enableJIT」功能思路，不复制其代码/UI |
+| SideStore/apple-private-apis | MPL-2.0 | Rust core 四个 crate，FFI 接入（外置后端） |
+| ipadn | GPL-2.0-or-later | 借鉴 FairPlayCore.c / 下载协议（or-later，兼容 GPL-3.0-only） |
 | idevice | MIT | 原生安装 |
 
 ## 设计原则：只搬功能，不搬 UI

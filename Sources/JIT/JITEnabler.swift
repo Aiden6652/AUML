@@ -2,7 +2,7 @@
 //  StikJIT 封装：给 AU 进程开 JIT + 注入 Nebula 合并脚本。
 //
 //  API 全部来自 StikJIT 源码实证（Sources/StikJIT.swift, ScriptRunner.swift），
-//  非猜测。StikJIT MPL-2.0，本文件 AGPL-3.0 —— 静态链接符合 MPL-2.0 文件级 copyleft。
+//  非猜测。StikJIT MPL-2.0，本文件 GPL-3.0-only —— 静态链接符合 MPL-2.0 文件级 copyleft。
 //
 //  重要：StikJIT 的 prepareDevice/enableJIT 是同步阻塞的，必须在 helper extension
 //  的独立串行队列上跑，不能 async/并发拆分。自 attach 会死锁，所以 host 参与

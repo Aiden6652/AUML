@@ -1,7 +1,7 @@
 //  AUML/Sources/Signing/SideSignBackend.swift
 //  Apple ID 登录 + 免费开发证书签名 —— 基于 SideSign (AGPL-3.0, SideStore 官方)。
 //  SideSign 内含 anisette v3 远程 provider + GrandSlam SRP 登录 + 2FA + 证书/描述文件 + 签名。
-//  与 AUML 同为 AGPL-3.0，静态链接合规。
+//  本仓为 GPL-3.0-only，SideSign 以 SPM 依赖外置、仅借鉴接入思路，不并入本仓源码。
 //
 //  登录链：anisette 服务器拿设备身份 → SRP 登录 → 2FA → AuthSession(session+account)。
 //  签名链：AuthSession → Team → addCertificate → addAppID/registerDevice →
