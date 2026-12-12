@@ -1,14 +1,9 @@
-# AUI Mod Loader (Among Us iOS Mod Loader)
+# AUML (Among Us iOS Mod Launcher)
 
 > 免电脑、免越狱，在 iOS 设备上一键：选版本 → 登录 Apple ID → 下载 Among Us → 解密 IPA → 签名安装 → 开 JIT（自动挂载脚本）→ 启动游戏。
 > 玩家不用装 StikDebug、不用跳外部 App、不用挂任何脚本。
->
-> 简称 **AUI Mod Loader**（旧称 AUML / Among Us iOS Mod Launcher）。
 
-**许可证：GPL-3.0-only**（见 `LICENSE`）。主仓 `Nebula-iOS-Port` 同为 GPL-3.0-only。
-
-> 协议说明：本仓库只含自研代码与 GPL 兼容依赖，不含 AGPL 源码。借鉴项目（StikDebug 等 AGPL）
-> 只提取功能思路、不复制代码，故可以 GPL-3.0-only 分发。AGPL 后端以协议隔离方式外置，不并入本仓库。
+**许可证：AGPL-3.0**（见 `LICENSE`）。主仓 `Nebula-iOS-Port` 保持 GPL-3.0-only，两者分离。
 
 ## 界面语言
 首次启动主动询问语言，选完存本地；设置页可随时改。支持 **简体中文 / English / 한국어**。
@@ -65,12 +60,12 @@ xcodebuild -scheme AUML -configuration Release -destination 'generic/platform=iO
 真机用自有证书重签（带 get-task-allow + App Groups）后侧载。
 
 ## 当前状态
-✅ **签名（借鉴 SideSign 功能思路，后端协议隔离外置）**：
+✅ **签名（SideSign, AGPL-3.0）**：
 - Apple ID 登录（anisette v3 远程节点 + GrandSlam SRP-6a + 2FA）
 - Apple ID 免费开发证书签名（Developer Portal → 证书/设备/AppID/描述文件 → CodeSignKit 重签）
 - 用户自带 p12 + mobileprovision 重签（`KeyStore(p12Data:)` + `ProvisioningProfile(data:)` + `AppBundleSigner`）
 
-✅ **下载（借鉴 ipadn v2.3.5 功能，GPL-2.0-or-later 与 GPL-3.0-only 兼容）**：
+✅ **下载（移植 ipadn v2.3.5, GPL-2.0，可并入 AGPL）**：
 - App Store 已购版本列表（第三方公开 API）+ 指定版本加密 IPA 下载
 - FairPlay SAP 签名经内置 `SAPRuntime`（53M wasm + WKWebView）计算 `X-Apple-ActionSignature`
 - 下载走**独立 iTunes Store 登录**（与 SideSign 开发者登录是两套账号体系，需第二次输密码+2FA）

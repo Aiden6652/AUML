@@ -1,5 +1,5 @@
 //  NebulaLauncher/Sources/IPA/FairPlayBridge.swift
-//  FairPlayCore C 库 Swift bridge（ipadn GPL-2.0-or-later → 本仓 GPL-3.0-only 兼容）。
+//  FairPlayCore C 库 Swift bridge（ipadn GPL-2.0-or-later → 本仓 AGPL-3.0 合规）。
 //
 //  FairPlayCore.c 用 mremap_encrypted()（无特权检查）让内核 fairplayd 解密 Mach-O，
 //  cryptid=2 走 vm_map_apple_protected 路径不需 PROT_EXEC，纯用户态、不越狱。

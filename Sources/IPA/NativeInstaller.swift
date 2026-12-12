@@ -10,7 +10,7 @@
 //  Rust 库未编进包时 isAvailable=false，调用方走 SideStore 引导。
 //
 //  LICENSE: Rust 侧 idevice 为 MIT（见 Vendor/NativeInstall/LICENSE-idevice.txt），
-//  ipadn Swift 壳为 GPL-2.0-or-later，与本文件 GPL-3.0-only 兼容。
+//  ipadn Swift 壳为 GPL-2.0，与本文件同属 AUML AGPL-3.0，合规。
 
 import Foundation
 import Network
