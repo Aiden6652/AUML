@@ -108,9 +108,20 @@ public enum FairPlayBridge {
             }
             if let failure { return .failure(failure) }
 
+            // [fix] 全部 Mach-O 都已解密（cryptid=0）时，绝不重打包：
+            //   zipItem 会丢掉原包的符号链接/文件权限/扩展属性/codesign resource envelope，
+            //   已解密 IPA 被二次解压+重打包后会签名损坏装不上。
+            //   对齐 ipadn 原版 FairPlayDecryptor 的 alreadyPlain 分支——原样透传。
+            if !decryptedAny {
+                progress("所有 Mach-O 均已解密，原样使用（不重打包）")
+                if fm.fileExists(atPath: output.path) { try? fm.removeItem(at: output) }
+                try Data(contentsOf: input).write(to: output)
+                return .notEncrypted
+            }
+
             progress("重新打包 IPA …")
             try fm.zipItem(at: tmp, to: output, compressionMethod: .deflate)
-            return decryptedAny ? .success : .notEncrypted
+            return .success
         } catch {
             return .failure("解密流程异常: \(error.localizedDescription)")
         }
