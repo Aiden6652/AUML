@@ -92,7 +92,7 @@ struct DownloadHubView: View {
         }
     }
 
-    // 模组商店预告（占位，后续接 AU 模组商店）
+    // 模组下载（预留：等资源服务器搭好后接真实下载）
     private var storeTeaser: some View {
         AUCard {
             VStack(alignment: .leading, spacing: 10) {
@@ -113,6 +113,13 @@ struct DownloadHubView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                AUStatusRow(icon: "cloud.fill",
+                            title: L("server.title"),
+                            value: ResourceServer.displayAddress,
+                            ready: ResourceServer.isConfigured)
+                Text(L("store.serverHint"))
+                    .font(.caption).foregroundStyle(AUTheme.textSub)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

@@ -1,6 +1,6 @@
 # AUML (Among Us iOS Mod Launcher)
 
-> 免电脑、免越狱，在 iOS 设备上一键：选版本 → 登录 Apple ID → 下载 Among Us → 解密 IPA → 签名安装 → 开 JIT（自动挂载脚本）→ 启动游戏。
+> 免电脑、免越狱，在 iOS 设备上一键：用户上传 IPA（或选版本下载）→ 解密 IPA → 注入 loader（服务器拉取或本地上传）→ **不签名直接安装** → 开 JIT（自动挂载脚本）→ 启动游戏。
 > 玩家不用装 StikDebug、不用跳外部 App、不用挂任何脚本。
 
 **许可证：AGPL-3.0**（见 `LICENSE`）。主仓 `Nebula-iOS-Port` 保持 GPL-3.0-only，两者分离。
@@ -16,29 +16,39 @@
 - **右侧信息面板**（横屏/iPad）：当前版本 / loader dylib / 配对文件的就绪概览 + 模组商店预告。
 - **首页**：品牌头 + 三步流程 + 就绪清单。
 - **下载中心**（独立页，保留下载能力）：选版本下载 / 导入 IPA 两条路，均为后续 **AU 模组商店** 预留了入口位。
-- **配置页**：IPA 来源 / 签名方式 / JIT 方式 / loader 导入。
+- **配置页**：IPA 来源 / 加载器来源（服务器拉取或本地上传）/ 资源服务器地址 / JIT 方式。签名步骤已停用。
 - **日志页**：每步详细日志，等宽字体，可清空、可长按复制。
 
 ## 工作流程
 ```
-选版本 → Apple ID 登录（签名+下载共用）→ 下载 AU IPA → 未越狱解密
-   → 注入 loader dylib → 签名安装 → 内置 JIT（导入配对文件）→ 启动 AU
-  ipadn         FairPlayCore        Apple ID/证书     StikJIT+脚本    私有API
+用户上传 IPA（或选版本下载）→ 未越狱解密 → 注入 loader dylib
+   → 不签名直接安装 → 内置 JIT（导入配对文件）→ 启动 AU
+  FairPlayCore     服务器拉取/本地上传    installd 原生安装   StikJIT+脚本   私有API
 ```
-1. **登录**：Apple ID 登录一次，签名与下载共用会话。
-2. **选版本**：列出该账号已购/可下载的版本，用户挑一个（不是只下最新）。
-3. **下载**：借 ipadn 协议下加密 IPA。
-4. **解密**：FairPlayCore `mremap_encrypted()`，纯用户态不越狱。
-5. **注入**：把用户的 loader dylib 插进 `LC_LOAD_DYLIB`（不算改 IPA）。
-6. **签名**：Apple ID 免费证书 / 用户 p12+mobileprovision 两条路径。
-7. **JIT（StikDebug 内置）**：用户只导入一个配对文件，AUML 直接 `StikJIT.enableJIT`
+1. **IPA 来源**：用户上传已解密的 IPA（推荐），或登录 Apple ID 选版本下载。
+2. **解密**：FairPlayCore `mremap_encrypted()`，纯用户态不越狱；已解密 IPA 直接跳过。
+3. **加载器**：从资源服务器 `/loader/` 拉取（或本地上传），插进 `LC_LOAD_DYLIB`（用户输入确认，不算改 IPA）。
+4. **不签名安装**：注入后的 IPA 直接走原生安装，保留原 bundle id → PC 联机不受影响；**不再调用 Apple ID / 证书重签**。
+5. **JIT（StikDebug 内置）**：用户只导入一个配对文件，AUML 直接 `StikJIT.enableJIT`
    对 AU 进程 attach + 挂合并脚本，不跳外部 App、不用 helper/XPC。
-8. **启动**：私有 API `LSApplicationWorkspace.openApplication` 启动 AU。
+6. **启动**：私有 API `LSApplicationWorkspace.openApplication` 启动 AU。
+
+## 资源服务器（预留占位）
+设置页 →「资源服务器」填基础地址即可，IPA / 加载器 / 模组下载共用同一地址；留空表示未配置，加载器仍可本地上传。
+服务器搭好后按下面约定放文件（见 `Sources/Models/ResourceServer.swift`）：
+
+| 路径 | 用途 |
+|---|---|
+| `/loader/{文件名}` | loader dylib，默认 `libnebula_standard.dylib` |
+| `/ipa/{版本}.ipa` | 预留 IPA 分发 |
+| `/mods/index.json`、`/mods/{id}.dll` | 预留模组下载中心 |
+
+当前未接入真实服务器，仅预留配置与拉取通道，不会请求任何写死的地址。
 
 ## 目录
 ```
 Sources/App/         入口/主界面(横竖屏)/设置/语言引导/登录/版本/证书/配对/文件导入
-Sources/Models/      LanguageManager / AppleIDSession(共享登录+后端协议) / AppModels
+Sources/Models/      LanguageManager / AppleIDSession(共享登录+后端协议) / AppModels / ResourceServer
 Sources/Resources/   三语 .lproj + Assets.xcassets/AppIcon.appiconset
 Sources/Launcher/    LaunchFlow 全流程编排
 Sources/Signing/     签名抽象 + 可替换 backend
@@ -60,10 +70,9 @@ xcodebuild -scheme AUML -configuration Release -destination 'generic/platform=iO
 真机用自有证书重签（带 get-task-allow + App Groups）后侧载。
 
 ## 当前状态
-✅ **签名（SideSign, AGPL-3.0）**：
-- Apple ID 登录（anisette v3 远程节点 + GrandSlam SRP-6a + 2FA）
-- Apple ID 免费开发证书签名（Developer Portal → 证书/设备/AppID/描述文件 → CodeSignKit 重签）
-- 用户自带 p12 + mobileprovision 重签（`KeyStore(p12Data:)` + `ProvisioningProfile(data:)` + `AppBundleSigner`）
+✅ **不签名直装（当前默认流程）**：
+- 注入 loader 后直接原生安装，不再重签 IPA，保留原 bundle id 与 PC 联机
+- SideSign（Apple ID 登录 / 免费证书 / p12 重签）代码与依赖仍保留在仓库，但默认流程不再调用
 
 ✅ **下载（移植 ipadn v2.3.5, GPL-2.0，可并入 AGPL）**：
 - App Store 已购版本列表（第三方公开 API）+ 指定版本加密 IPA 下载
@@ -89,4 +98,5 @@ StikJIT iOS 26 TXM 行为、AU 进程名（sysctl）、LocalDevVPN 原生安装�
 - SAP 下载与原生安装均为**从开源 ipadn v2.3.5 搬入的真实实现**，非 stub。
   Linux 沙箱无法运行 iOS 运行时，只能保证 CI 编译通过；真机行为需用户验收。
 - SAP 签名硬性依赖 53M wasm + WKWebView + 苹果私有 `.so`，无法轻量绕过，故包体较大。
-- 原生安装依赖用户设备的 LocalDevVPN App；不装则仍可用 SideStore/AltStore 安装 AUML 产出的 signed IPA。
+- 原生安装依赖用户设备的 LocalDevVPN App；不装则仍可用 SideStore/AltStore 给注入后的 IPA 签名安装。
+- 资源服务器地址、IPA / loader / 模组下载均为预留通道，等用户自建服务器后再接入，仓库内不写死任何服务器地址。

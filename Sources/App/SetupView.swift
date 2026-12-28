@@ -1,10 +1,12 @@
 //  NebulaLauncher/Sources/App/SetupView.swift
-//  配置页：IPA 来源 / 签名方式 / JIT 方式，卡片化，入口清晰。
+//  配置页：IPA 来源 / 加载器来源 / 资源服务器 / JIT 方式，卡片化，入口清晰。
+//  不再签名 IPA：注入加载器后直接安装。
 
 import SwiftUI
 
 struct SetupView: View {
     @ObservedObject var flow: LaunchFlow
+    @Environment(\.aumodOpenSettings) private var openSettings
 
     var body: some View {
         ZStack {
@@ -13,9 +15,10 @@ struct SetupView: View {
                 VStack(spacing: 16) {
                     header
                     sourceCard
-                    signingCard
-                    jitCard
+                    noSignCard
                     dylibCard
+                    serverCard
+                    jitCard
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
@@ -68,37 +71,19 @@ struct SetupView: View {
         }
     }
 
-    // MARK: 签名
-    private var signingCard: some View {
+    // MARK: 不再签名 IPA
+    private var noSignCard: some View {
         AUCard {
-            VStack(alignment: .leading, spacing: 14) {
-                cardTitle(icon: "signature", title: L("sign.method.title"))
-
-                AUSegmented(title: "", selection: $flow.signingMethod) { m in L(m.labelKey) }
-
-                if flow.signingMethod == .appleID {
-                    HStack(spacing: 8) {
-                        Image(systemName: "info.circle").foregroundStyle(AUTheme.accent2)
-                        Text(L("sign.apple.hint"))
-                            .font(.caption).foregroundStyle(AUTheme.textSub)
-                    }
-                } else {
-                    AUStatusRow(icon: "key.fill",
-                                title: L("sign.cert.select"),
-                                value: certValue,
-                                ready: flow.p12URL != nil && flow.provisionURL != nil) {
-                        flow.showCertImport = true
-                    }
+            VStack(alignment: .leading, spacing: 10) {
+                cardTitle(icon: "signature", title: L("sign.disabled"))
+                HStack(spacing: 8) {
+                    Image(systemName: "info.circle").foregroundStyle(AUTheme.accent2)
+                    Text(L("sign.disabled.hint"))
+                        .font(.caption).foregroundStyle(AUTheme.textSub)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-    }
-
-    private var certValue: String {
-        if flow.p12URL != nil && flow.provisionURL != nil { return L("home.ready") }
-        if flow.p12URL != nil { return "p12 ✓ · missing .mobileprovision" }
-        if flow.provisionURL != nil { return ".mobileprovision ✓ · missing p12" }
-        return L("sign.cert.hint")
     }
 
     // MARK: JIT
@@ -131,17 +116,47 @@ struct SetupView: View {
         }
     }
 
-    // MARK: Loader
+    // MARK: Loader（服务器拉取 / 本地上传）
     private var dylibCard: some View {
         AUCard {
             VStack(alignment: .leading, spacing: 14) {
                 cardTitle(icon: "puzzlepiece.extension", title: L("install.importDylib"))
-                AUStatusRow(icon: "puzzlepiece.extension",
-                            title: L("install.importDylib"),
-                            value: flow.loaderDylibURL?.lastPathComponent ?? L("install.dylib.hint"),
-                            ready: flow.loaderDylibURL != nil) {
-                    flow.showLoaderImport = true
+                AUSegmented(title: L("loader.source"), selection: $flow.loaderSource) { s in L(s.labelKey) }
+                if flow.loaderSource == .server {
+                    AUStatusRow(icon: "cloud.fill",
+                                title: L("server.title"),
+                                value: ResourceServer.displayAddress,
+                                ready: ResourceServer.isConfigured) {
+                        openSettings.wrappedValue = true
+                    }
+                    Text("\(L("server.loaderName")): \(ResourceServer.loaderFileName)")
+                        .font(.caption).foregroundStyle(AUTheme.textSub)
+                } else {
+                    AUStatusRow(icon: "puzzlepiece.extension",
+                                title: L("install.importDylib"),
+                                value: flow.loaderDylibURL?.lastPathComponent ?? L("install.dylib.hint"),
+                                ready: flow.loaderDylibURL != nil) {
+                        flow.showLoaderImport = true
+                    }
                 }
+            }
+        }
+    }
+
+    // MARK: 资源服务器（IPA / loader / 模组下载共用）
+    private var serverCard: some View {
+        AUCard {
+            VStack(alignment: .leading, spacing: 10) {
+                cardTitle(icon: "cloud.fill", title: L("server.section"))
+                AUStatusRow(icon: "server.rack",
+                            title: L("server.baseURL"),
+                            value: ResourceServer.displayAddress,
+                            ready: ResourceServer.isConfigured) {
+                    openSettings.wrappedValue = true
+                }
+                Text(L("store.serverHint"))
+                    .font(.caption).foregroundStyle(AUTheme.textSub)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

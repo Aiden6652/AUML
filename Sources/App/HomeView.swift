@@ -132,10 +132,14 @@ struct HomeView: View {
                 }
 
                 AUStatusRow(icon: "puzzlepiece.extension",
-                            title: L("install.importDylib"),
-                            value: flow.loaderDylibURL?.lastPathComponent ?? L("home.notImported"),
-                            ready: flow.loaderDylibURL != nil) {
-                    flow.showLoaderImport = true
+                            title: L("loader.source"),
+                            value: loaderValue,
+                            ready: loaderReady) {
+                    if flow.loaderSource == .server {
+                        openSettings.wrappedValue = true
+                    } else {
+                        flow.showLoaderImport = true
+                    }
                 }
 
                 AUStatusRow(icon: "doc.badge.gearshape",
@@ -158,6 +162,19 @@ struct HomeView: View {
         switch flow.source {
         case .download: return flow.selectedVersion != nil
         case .local: return flow.importedIPAURL != nil
+        }
+    }
+
+    private var loaderValue: String {
+        switch flow.loaderSource {
+        case .server: return ResourceServer.displayAddress
+        case .local: return flow.loaderDylibURL?.lastPathComponent ?? L("home.notImported")
+        }
+    }
+    private var loaderReady: Bool {
+        switch flow.loaderSource {
+        case .server: return ResourceServer.isConfigured
+        case .local: return flow.loaderDylibURL != nil
         }
     }
 }

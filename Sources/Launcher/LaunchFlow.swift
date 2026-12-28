@@ -1,7 +1,7 @@
 //  AUML/Sources/Launcher/LaunchFlow.swift
-//  一键流程编排：选版本 → 登录 → 下载 → 解密 → 注入 loader → 签名安装 → JIT → 启动 AU。
-//  后端 core（App Store 下载 / Apple ID 签名 / 原生安装）通过协议注入，
-//  默认实现明确报「未接入」，UI 与流程本身全部真实可用。
+//  一键流程编排：用户上传（或选版本下载）IPA → 解密 → 注入 loader（服务器拉取或上传）
+//  → 不签名直接安装 → JIT → 启动 AU。
+//  后端 core（App Store 下载 / 原生安装）通过协议注入，默认实现明确报「未接入」。
 
 import Foundation
 import SwiftUI
@@ -18,7 +18,8 @@ final class LaunchFlow: ObservableObject {
     @Published var jitMethod: JITMethod = .builtInStikJIT
     @Published var source: IPASource = .download
 
-    @Published var loaderDylibURL: URL?        // NOS loader dylib，用户导入
+    @Published var loaderSource: LoaderSource = .local   // 加载器来源：服务器拉取 / 本地上传
+    @Published var loaderDylibURL: URL?        // NOS loader dylib，用户导入或从服务器拉取
     @Published var importedIPAURL: URL?        // 「导入 IPA」模式
     @Published var selectedVersion: AUVersion? // 「选版本下载」模式
     @Published var pairingFileURL: URL?        // StikDebug 内置：配对文件
@@ -76,6 +77,18 @@ final class LaunchFlow: ObservableObject {
         }
     }
 
+    enum LoaderSource: String, CaseIterable, Identifiable {
+        case server = "服务器拉取"
+        case local = "本地上传"
+        var id: String { rawValue }
+        var labelKey: String {
+            switch self {
+            case .server: return "loader.source.server"
+            case .local: return "loader.source.local"
+            }
+        }
+    }
+
     func appendLog(_ s: String) {
         log.append(s)
         if log.count > 400 { log.removeFirst(log.count - 400) }
@@ -88,10 +101,19 @@ final class LaunchFlow: ObservableObject {
         guard !stage.isBusy else { return }
 
         // 前置校验（在起任何异步之前，给用户明确提示）
-        guard loaderDylibURL != nil else {
-            stage = .failed(L("install.importDylib"))
-            appendLog("✗ \(L("install.importDylib"))")
-            return
+        switch loaderSource {
+        case .server:
+            guard ResourceServer.isConfigured else {
+                stage = .failed(L("server.notConfigured"))
+                appendLog("✗ \(L("server.notConfigured"))")
+                return
+            }
+        case .local:
+            guard loaderDylibURL != nil else {
+                stage = .failed(L("install.importDylib"))
+                appendLog("✗ \(L("install.importDylib"))")
+                return
+            }
         }
         guard pairingFileURL != nil else {
             stage = .failed(L("jit.pairing.missing"))
@@ -119,13 +141,7 @@ final class LaunchFlow: ObservableObject {
                 return
             }
         }
-        if case .certificate = signingMethod {
-            guard p12URL != nil, provisionURL != nil else {
-                showCertImport = true
-                stage = .failed(L("sign.cert.hint"))
-                return
-            }
-        }
+        // 不再签名 IPA：p12 / 证书相关前置校验已移除
 
         do {
             // 1. 拿加密 IPA
@@ -152,37 +168,32 @@ final class LaunchFlow: ObservableObject {
                 Task { @MainActor in self?.appendLog(s) }
             }
 
-            // 3. 注入 loader dylib（LC_LOAD_DYLIB，用户确认不算改 IPA）
+            // 3. 拿 loader dylib：服务器拉取（地址在设置页配置）或本地上传
+            let resolvedLoader: URL
+            switch loaderSource {
+            case .server:
+                resolvedLoader = try await ResourceServer.fetch(
+                    .loader, file: ResourceServer.loaderFileName,
+                    progress: { [weak self] s in Task { @MainActor in self?.appendLog(s) } }
+                )
+                loaderDylibURL = resolvedLoader
+            case .local:
+                resolvedLoader = loaderDylibURL!
+            }
+
+            // 4. 注入 loader dylib（LC_LOAD_DYLIB，用户确认不算改 IPA）
             stage = .injecting
             appendLog(L("install.injecting"))
             let injectedIPA = try await IPAProvider.shared.injectLoader(
                 ipa: decryptedIPA,
-                loaderDylib: loaderDylibURL!,
+                loaderDylib: resolvedLoader,
                 progress: { [weak self] s in Task { @MainActor in self?.appendLog(s) } }
             )
 
-            // 4. 签名
-            stage = .signing
-            appendLog(L("sign.stage.signing"))
-            let credential: SigningCredential
-            switch signingMethod {
-            case .appleID:
-                guard let sess = AppleIDSession.shared.currentSession else { throw BackendError.needsLogin }
-                credential = .appleID(session: sess)
-            case .certificate:
-                credential = .certificate(p12: p12URL!, provision: provisionURL!, password: certPassword)
-            }
-            let signedIPA = try await AppSigner.sign(
-                ipa: injectedIPA,
-                credential: credential,
-                bundleID: Self.auBundleID, // 保留原 bundle id → 保住 PC 联机
-                progress: { [weak self] s in Task { @MainActor in self?.appendLog(L(s.localizationKey)) } }
-            )
-
-            // 5. 原生安装
+            // 5. 不再签名 IPA：注入后直接安装（保留原 bundle id → 保住 PC 联机）
             stage = .installing
-            appendLog(L("install.installing"))
-            try await InstallService.install(signedIPA) { [weak self] s in
+            appendLog(L("install.nosign"))
+            try await InstallService.install(injectedIPA) { [weak self] s in
                 Task { @MainActor in self?.appendLog(s) }
             }
 

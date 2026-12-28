@@ -48,6 +48,25 @@ struct SettingsView: View {
                     }
 
                     Section {
+                        NavigationLink {
+                            ResourceServerView()
+                        } label: {
+                            HStack {
+                                Image(systemName: "cloud.fill").foregroundStyle(AUTheme.accent2)
+                                Text(L("server.title"))
+                                Spacer()
+                                Text(ResourceServer.displayAddress)
+                                    .font(.caption).foregroundStyle(AUTheme.textSub)
+                                    .lineLimit(1)
+                            }
+                        }
+                    } header: {
+                        Text(L("server.section")).foregroundStyle(AUTheme.textSub)
+                    } footer: {
+                        Text(L("server.footer")).font(.footnote)
+                    }
+
+                    Section {
                         HStack {
                             Image(systemName: "info.circle").foregroundStyle(AUTheme.accent2)
                             Text(L("settings.version"))
@@ -186,5 +205,79 @@ struct AnisetteServerView: View {
         }
         let ok = await AnisetteDataManager.validateServer(url: url, strict: false)
         testResult = ok ? L("anisette.test.ok") : L("anisette.test.fail")
+    }
+}
+
+/// 资源服务器配置（IPA / loader / 模组下载共用同一基础地址）。
+/// 先留占位，用户用自建服务器搭好后填地址即可，路径约定见 ResourceServer.Kind。
+struct ResourceServerView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var base = ResourceServer.baseURL
+    @State private var loaderName = ResourceServer.loaderFileName
+    @State private var testing = false
+    @State private var testResult = ""
+
+    var body: some View {
+        ZStack {
+            AUTheme.bgGradient().ignoresSafeArea()
+            List {
+                Section {
+                    TextField("http://192.168.x.x:8080", text: $base)
+                        .textContentType(.URL)
+                        .keyboardType(.URL)
+                        .autocapitalization(.none)
+                        .autocorrectionDisabled()
+                        .foregroundStyle(AUTheme.text)
+                    TextField("libnebula_standard.dylib", text: $loaderName)
+                        .autocapitalization(.none)
+                        .autocorrectionDisabled()
+                        .foregroundStyle(AUTheme.text)
+                    Button {
+                        ResourceServer.baseURL = base
+                        ResourceServer.loaderFileName = loaderName
+                        testResult = L("server.saved")
+                    } label: {
+                        Text(L("server.save")).foregroundStyle(AUTheme.accent2)
+                    }
+                } header: {
+                    Text(L("server.baseURL")).foregroundStyle(AUTheme.textSub)
+                } footer: {
+                    Text(L("server.hint")).font(.footnote)
+                }
+
+                Section {
+                    Button {
+                        Task { await test() }
+                    } label: {
+                        HStack {
+                            if testing { ProgressView() }
+                            Text(L("server.test")).foregroundStyle(AUTheme.accent2)
+                        }
+                    }
+                    .disabled(testing || !ResourceServer.isConfigured)
+                    if !testResult.isEmpty {
+                        Text(testResult).font(.caption).foregroundStyle(AUTheme.textSub)
+                    }
+                } header: {
+                    Text(L("server.paths")).foregroundStyle(AUTheme.textSub)
+                }
+            }
+            .scrollContentBackground(.hidden)
+        }
+        .navigationTitle(L("server.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(L("common.ok")) { dismiss() }.foregroundStyle(AUTheme.accent2)
+            }
+        }
+    }
+
+    private func test() async {
+        testing = true
+        testResult = L("server.testing")
+        defer { testing = false }
+        let ok = await ResourceServer.probe()
+        testResult = ok ? L("server.test.ok") : L("server.test.fail")
     }
 }
