@@ -16,7 +16,7 @@ final class LaunchFlow: ObservableObject {
     @Published var log: [String] = []
     @Published var signingMethod: SigningMethod = .appleID
     @Published var jitMethod: JITMethod = .builtInStikJIT
-    @Published var source: IPASource = .download
+    @Published var source: IPASource = .local    // 不签名直装：默认用户上传 IPA
 
     @Published var loaderSource: LoaderSource = .local   // 加载器来源：服务器拉取 / 本地上传
     @Published var loaderDylibURL: URL?        // NOS loader dylib，用户导入或从服务器拉取
