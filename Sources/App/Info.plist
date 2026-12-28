@@ -44,6 +44,13 @@
         <string>_remotepairing._tcp</string>
     </array>
 
+    <!-- 自建资源服务器多为局域网明文 HTTP，放开 ATS 以便按设置页地址拉取 -->
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <true/>
+    </dict>
+
     <!-- 允许通过 Files/AFC 把配对文件放进 Documents -->
     <key>UIFileSharingEnabled</key>
     <true/>
