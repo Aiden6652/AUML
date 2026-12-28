@@ -1,6 +1,6 @@
 # AUML 架构设计
 
-> 目标：设备端点一下 → 选版本 → 登录 Apple ID → 下载 AU IPA → 不越狱解密 → 签名安装 → 开 JIT（脚本自动挂载）→ 启动 AU。
+> 目标：设备端点一下 → 用户上传 IPA（或选版本下载）→ 不越狱解密 → 注入 loader（服务器拉取或上传）→ 不签名直接安装 → 开 JIT（脚本自动挂载）→ 启动 AU。
 > 全程 0 电脑、玩家不用装/挂任何脚本、不用跳 StikDebug App。
 
 ## 仓库与许可证
@@ -40,7 +40,7 @@
 │  3. JITMethodRouter → JITEnabler               │
 │     后台串行队列同步跑 StikJIT.enableJIT        │
 │     （attach AU + 注入合并脚本 + detach）       │
-│  4. 下载/解密/注入/签名/安装（同进程）          │
+│  4. 导入/解密/注入/不签名直装（同进程）         │
 └──────────────────────────────────────────────┘
         │ attach
         ▼
@@ -61,7 +61,8 @@
 | `Sources/Models/AppModels.swift` | AUVersion / BackendError | ✅ 完成 |
 | `Sources/Resources/*.lproj` | 简中/EN/한국어 本地化（全 key 覆盖） | ✅ 完成 |
 | `Sources/Resources/Assets.xcassets/AppIcon.appiconset` | App 图标（修复装完无 icon） | ✅ 完成 |
-| `Sources/Launcher/LaunchFlow.swift` | 全流程编排（下载→解密→注入→签名→安装→JIT→启动） | ✅ 流程接线完成 |
+| `Sources/Launcher/LaunchFlow.swift` | 全流程编排（导入/下载→解密→注入→不签名直装→JIT→启动） | ✅ 流程接线完成 |
+| `Sources/Models/ResourceServer.swift` | 可配置资源服务器（IPA / loader / 模组共用，先占位） | ✅ 配置与拉取通道完成 |
 | `Sources/JIT/JITEnabler.swift` | StikJIT.enableJIT 封装 | ✅ API 已核实源码 |
 | `Sources/JIT/JITMethodRouter.swift` | 内置 StikJIT / 等调试器路由 | ✅ 完成 |
 | `Sources/JIT/ProcessLauncher.swift` | 启动 AU + sysctl 查 PID | ✅ 完成 |
@@ -77,8 +78,11 @@ AUML 用协议隔离，拿到 core 后替换一处 backend 即可全链路生效
 | 后端 | 协议 | 默认实现 | 接入点 |
 |---|---|---|---|
 | Apple ID 登录 + 下载版本/IPA | `AppleBackendProtocol` | `StubAppleBackend`（明确报未接入） | `AppleIDSession.backend` |
-| Apple ID / 证书重签 | `SigningService` | `StubSigningService` | `AppSigner.backend` |
+| Apple ID / 证书重签（默认流程已停用，代码保留） | `SigningService` | `StubSigningService` | `AppSigner.backend` |
 | 原生安装（installd） | `InstallBackendProtocol` | `StubInstallBackend` | `InstallService.backend` |
+
+资源服务器（预留占位）：设置页填基础 URL，`ResourceServer.Kind` 约定 `/loader`、`/ipa`、`/mods` 三个目录；
+当前不请求任何写死地址，服务器搭好后直接可用。
 
 真实来源：
 - **下载**：ipadn `TFLogin`/`TFAPI`/`TFDownload`（依赖私有 `AppleAuth` module = Go WASM +
@@ -93,7 +97,7 @@ AUML 用协议隔离，拿到 core 后替换一处 backend 即可全链路生效
 1. **App 图标**：用 `Assets.xcassets/AppIcon.appiconset`（universal 1024），修复「装完没图标」。
 2. **横屏 UI**：Info.plist + project.yml 开四向；MainView 用 GeometryReader，宽屏左右两栏。
 3. **StikDebug 内置**：去掉 `stikdebug://` 跳转和 XPC helper；用户在 UI 导入配对文件，AUML 直接开 JIT。
-4. **共享 Apple ID 登录**：签名与「选版本下载」共用 `AppleIDSession.shared`。
+4. **Apple ID 登录**：仅在「选版本下载」时使用 `AppleIDSession.shared`；签名流程已停用。
 5. **版本选择**：`VersionPickerView` 列出已购版本，用户挑选，不再写死最新版。
 6. **证书签名文件选择**：`CertificateImportView` 选 p12 + mobileprovision + 密码。
 7. **全流程接线**：LaunchFlow 每步调真实模块；后端 core 缺失处明确报错，不伪造成功。
@@ -103,7 +107,7 @@ AUML 用协议隔离，拿到 core 后替换一处 backend 即可全链路生效
 - 合并脚本 `C0b`（投递 SIGSEGV 给 mono 转 NRE）在 ScriptRunner 下是否正确。
 - StikJIT iOS 26 TXM 机型脚本 bless 每页是否覆盖。
 - sysctl 查 AU 进程的 `p_comm` 名称（默认 "Among Us"，设置里可改）。
-- 三个后端 core 接入后的真机端到端（登录风控 / 签名 / 原生安装）。
+- 后端 core 接入后的真机端到端（登录风控 / 原生安装）；资源服务器搭好后的 `/loader`、`/ipa`、`/mods` 拉取。
 
 ## 构建
 
