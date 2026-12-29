@@ -108,7 +108,7 @@ struct HomeView: View {
 
     private func connector(done: Bool) -> some View {
         Capsule()
-            .fill(done ? AUTheme.accentGrad : AUTheme.cardHilite.opacity(0.9))
+            .fill(done ? AnyShapeStyle(AUTheme.accentGrad) : AnyShapeStyle(AUTheme.cardHilite.opacity(0.9)))
             .frame(height: 3).frame(maxWidth: .infinity)
             .padding(.bottom, 22)
     }
@@ -133,9 +133,10 @@ struct HomeView: View {
         AUCard {
             VStack(alignment: .leading, spacing: 10) {
                 AUCardTitle(icon: "checkmark.seal.fill",
-                            title: L("home.readiness"),
-                            trailing: Text("\(readyCount)/4")
-                                .font(.caption2.weight(.bold)).foregroundStyle(AUTheme.accent2))
+                            title: L("home.readiness")) {
+                    Text("\(readyCount)/4")
+                        .font(.caption2.weight(.bold)).foregroundStyle(AUTheme.accent2)
+                }
                 AUProgressBar(fraction: Double(readyCount) / 4.0, height: 4)
                     .padding(.bottom, 4)
 
