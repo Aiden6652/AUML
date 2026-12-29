@@ -8,7 +8,7 @@ struct LogView: View {
 
     var body: some View {
         ZStack {
-            AUTheme.bgGradient().ignoresSafeArea()
+            AUAmbientBackground()
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text(L("main.log"))

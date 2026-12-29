@@ -10,15 +10,9 @@ struct LaunchDock: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // 顶部霓虹分隔线
-            LinearGradient(
-                colors: [.clear, AUTheme.accent.opacity(0.7), AUTheme.accent2.opacity(0.7), .clear],
-                startPoint: .leading, endPoint: .trailing
-            )
-            .frame(height: 1.5)
+            AUTheme.lineGrad.frame(height: 2)
 
             VStack(spacing: 9) {
-                // 失败提示
                 if case .failed(let msg) = flow.stage {
                     HStack(spacing: 6) {
                         Image(systemName: "exclamationmark.triangle.fill")
@@ -26,9 +20,13 @@ struct LaunchDock: View {
                         Spacer()
                     }
                     .foregroundStyle(AUTheme.danger)
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(AUTheme.danger.opacity(0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(AUTheme.danger.opacity(0.3), lineWidth: 1))
                 }
 
-                // 主启动按钮 —— 占满宽度，藏在最底部
                 Button {
                     Task { await flow.runFullFlow() }
                 } label: {
@@ -39,9 +37,10 @@ struct LaunchDock: View {
                             } else {
                                 Image(systemName: flow.stage == .readyToLaunch ? "play.fill" : "bolt.fill")
                                     .font(.title2.weight(.bold))
+                                    .shadow(color: .white.opacity(0.35), radius: 6)
                             }
                         }
-                        .frame(width: 30)
+                        .frame(width: 32)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(flow.stage.isBusy ? L("main.status.busy") :
@@ -62,7 +61,17 @@ struct LaunchDock: View {
                     .background(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .fill(AUTheme.accentGrad)
-                            .shadow(color: AUTheme.accent.opacity(0.55), radius: 16, y: 6)
+                            .shadow(color: AUTheme.accent.opacity(0.55), radius: 18, y: 7)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .stroke(Color.white.opacity(0.24), lineWidth: 1)
+                    )
+                    .overlay(
+                        LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.0)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .allowsHitTesting(false)
                     )
                 }
                 .buttonStyle(.plain)
@@ -72,7 +81,8 @@ struct LaunchDock: View {
             .padding(.top, 11)
             .padding(.bottom, 10)
         }
-        .background(AUTheme.bgBottom.opacity(0.97))
+        .background(AUTheme.bgBottom.opacity(0.82))
+        .background(.ultraThinMaterial)
     }
 
     private var currentStageText: String {

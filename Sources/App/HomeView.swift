@@ -1,5 +1,5 @@
 //  NebulaLauncher/Sources/App/HomeView.swift
-//  首页：Starlight 风格主启动器 —— 品牌头 / 三步进度 / 大启动按钮 / 就绪状态。
+//  首页：Starlight 风格主启动器 —— 品牌头 / 三步进度 / 就绪状态卡。
 
 import SwiftUI
 
@@ -10,7 +10,7 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            AUTheme.bgGradient().ignoresSafeArea()
+            AUAmbientBackground()
             ScrollView {
                 VStack(spacing: 20) {
                     brandHeader
@@ -36,12 +36,19 @@ struct HomeView: View {
     // MARK: 品牌头
     private var brandHeader: some View {
         HStack(spacing: 14) {
-            Image(uiImage: UIImage(named: "AppIcon") ?? UIImage())
-                .resizable()
-                .frame(width: 58, height: 58)
-                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    .stroke(AUTheme.accentGrad, lineWidth: 2))
+            ZStack {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .fill(AUTheme.accentGrad.opacity(0.35))
+                    .blur(radius: 14)
+                Image(uiImage: UIImage(named: "AppIcon") ?? UIImage())
+                    .resizable()
+                    .frame(width: 58, height: 58)
+                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .stroke(AUTheme.accentGrad, lineWidth: 2))
+                    .shadow(color: AUTheme.accent.opacity(0.45), radius: 12, y: 4)
+            }
+            .frame(width: 64, height: 64)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(L("app.name"))
@@ -53,6 +60,7 @@ struct HomeView: View {
             }
             Spacer()
         }
+        .padding(.top, 4)
     }
 
     // MARK: 三步进度
@@ -76,9 +84,17 @@ struct HomeView: View {
     private func stepItem(index: Int, title: String, done: Bool, active: Bool) -> some View {
         VStack(spacing: 6) {
             ZStack {
+                if active {
+                    Circle()
+                        .fill(AUTheme.accent.opacity(0.28))
+                        .frame(width: 40, height: 40)
+                        .blur(radius: 6)
+                }
                 Circle()
                     .fill(done ? AUTheme.ok : (active ? AUTheme.accent : AUTheme.cardHilite))
                     .frame(width: 30, height: 30)
+                    .overlay(Circle()
+                        .stroke(active ? AUTheme.accent2.opacity(0.7) : Color.clear, lineWidth: 1.5))
                 if done {
                     Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white)
                 } else {
@@ -91,8 +107,9 @@ struct HomeView: View {
     }
 
     private func connector(done: Bool) -> some View {
-        Rectangle().fill(done ? AUTheme.ok.opacity(0.6) : AUTheme.cardHilite)
-            .frame(height: 2).frame(maxWidth: .infinity)
+        Capsule()
+            .fill(done ? AUTheme.accentGrad : AUTheme.cardHilite.opacity(0.9))
+            .frame(height: 3).frame(maxWidth: .infinity)
             .padding(.bottom, 22)
     }
 
@@ -114,9 +131,12 @@ struct HomeView: View {
     // MARK: 就绪状态概览
     private var readinessCard: some View {
         AUCard {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("home.readiness"))
-                    .font(.headline).foregroundStyle(AUTheme.text)
+            VStack(alignment: .leading, spacing: 10) {
+                AUCardTitle(icon: "checkmark.seal.fill",
+                            title: L("home.readiness"),
+                            trailing: Text("\(readyCount)/4")
+                                .font(.caption2.weight(.bold)).foregroundStyle(AUTheme.accent2))
+                AUProgressBar(fraction: Double(readyCount) / 4.0, height: 4)
                     .padding(.bottom, 4)
 
                 AUStatusRow(icon: "square.stack.3d.down.right",
@@ -150,6 +170,13 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    private var readyCount: Int {
+        [sourceReady,
+         AppleIDSession.shared.currentSession != nil,
+         loaderReady,
+         flow.pairingFileURL != nil].filter { $0 }.count
     }
 
     private var sourceValue: String {

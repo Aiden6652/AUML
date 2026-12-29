@@ -11,7 +11,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AUTheme.bgGradient().ignoresSafeArea()
+                AUAmbientBackground()
                 List {
                     Section {
                         NavigationLink {
@@ -81,6 +81,8 @@ struct SettingsView: View {
                     }
                 }
                 .scrollContentBackground(.hidden)
+                .listRowBackground(Color.clear)
+                .tint(AUTheme.accent2)
             }
             .navigationTitle(L("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -100,7 +102,7 @@ struct LanguagePickerView: View {
 
     var body: some View {
         ZStack {
-            AUTheme.bgGradient().ignoresSafeArea()
+            AUAmbientBackground()
             List(AppLanguage.allCases) { option in
                 Button {
                     lang.choose(option)
@@ -133,7 +135,7 @@ struct AnisetteServerView: View {
 
     var body: some View {
         ZStack {
-            AUTheme.bgGradient().ignoresSafeArea()
+            AUAmbientBackground()
             List {
                 Section {
                     ForEach(AnisetteServerStore.builtin, id: \.self) { addr in
@@ -219,7 +221,7 @@ struct ResourceServerView: View {
 
     var body: some View {
         ZStack {
-            AUTheme.bgGradient().ignoresSafeArea()
+            AUAmbientBackground()
             List {
                 Section {
                     TextField("http://192.168.x.x:8080", text: $base)

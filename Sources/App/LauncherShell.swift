@@ -29,13 +29,13 @@ struct LauncherShell<Content: View, Sidebar: View, Info: View, Dock: View>: View
 
     var body: some View {
         ZStack {
-            AUTheme.bgGradient().ignoresSafeArea()
+            AUAmbientBackground()
             Group {
                 if sizeClass == .regular {
                     HStack(spacing: 0) {
                         sidebar.frame(width: 88)
                         content.frame(maxWidth: .infinity)
-                        info.frame(width: 260)
+                        info.frame(width: 268)
                     }
                 } else {
                     content.frame(maxWidth: .infinity)
@@ -54,16 +54,21 @@ struct LauncherSidebar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Image(uiImage: UIImage(named: "AppIcon") ?? UIImage())
-                .resizable()
-                .frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(AUTheme.accentGrad, lineWidth: 1.5))
-                .padding(.top, 14)
-                .padding(.bottom, 22)
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(AUTheme.accentGrad.opacity(0.18))
+                    .blur(radius: 12)
+                Image(uiImage: UIImage(named: "AppIcon") ?? UIImage())
+                    .resizable()
+                    .frame(width: 44, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(AUTheme.accentGrad, lineWidth: 1.5))
+            }
+            .padding(.top, 14)
+            .padding(.bottom, 22)
 
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 ForEach(items) { item in navButton(item) }
             }
 
@@ -72,6 +77,7 @@ struct LauncherSidebar: View {
                 VStack(spacing: 4) {
                     Image(systemName: "gearshape").font(.system(size: 20))
                         .foregroundStyle(AUTheme.textSub).frame(width: 54, height: 44)
+                        .background(Circle().fill(AUTheme.cardHilite.opacity(0.35)))
                     Text(L("settings.title")).font(.caption2).foregroundStyle(AUTheme.textFaint)
                 }
             }
@@ -79,8 +85,9 @@ struct LauncherSidebar: View {
             .padding(.bottom, 12)
         }
         .frame(maxHeight: .infinity)
-        .background(AUTheme.bgBottom.opacity(0.92))
-        .overlay(Rectangle().fill(AUTheme.stroke).frame(width: 1), alignment: .trailing)
+        .background(AUTheme.bgBottom.opacity(0.78))
+        .background(.ultraThinMaterial)
+        .overlay(AUTheme.lineGrad.frame(width: 1), alignment: .trailing)
     }
 
     @ViewBuilder
@@ -90,14 +97,22 @@ struct LauncherSidebar: View {
             VStack(spacing: 4) {
                 ZStack {
                     if active {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(AUTheme.accentGrad.opacity(0.22))
-                            .frame(width: 54, height: 44)
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .fill(AUTheme.accentGrad.opacity(0.20))
+                            .frame(width: 56, height: 46)
+                            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                .stroke(AUTheme.accent2.opacity(0.35), lineWidth: 1))
+                        Rectangle()
+                            .fill(AUTheme.accentGrad)
+                            .frame(width: 3, height: 24)
+                            .clipShape(Capsule())
+                            .offset(x: -30)
                     }
                     Image(systemName: item.icon)
                         .font(.system(size: 20, weight: active ? .semibold : .regular))
                         .foregroundStyle(active ? AUTheme.accent2 : AUTheme.textSub)
-                        .frame(width: 54, height: 44)
+                        .frame(width: 56, height: 46)
+                        .shadow(color: active ? AUTheme.accent2.opacity(0.55) : .clear, radius: 8)
                 }
                 Text(item.title)
                     .font(.caption2.weight(active ? .semibold : .regular))
@@ -116,9 +131,34 @@ struct LauncherSidebar: View {
 struct LauncherInfoPanel: View {
     @ObservedObject var flow: LaunchFlow
 
+    private var readyCount: Int {
+        var n = 0
+        if flow.selectedVersion != nil || flow.importedIPAURL != nil { n += 1 }
+        if flow.loaderDylibURL != nil || ResourceServer.isConfigured { n += 1 }
+        if flow.pairingFileURL != nil { n += 1 }
+        return n
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(L("home.readiness"))
+                            .font(.caption.weight(.semibold)).foregroundStyle(AUTheme.textSub)
+                        Spacer()
+                        Text("\(readyCount)/3")
+                            .font(.caption2.weight(.bold)).foregroundStyle(AUTheme.accent2)
+                    }
+                    AUProgressBar(fraction: Double(readyCount) / 3.0, height: 4)
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(AUTheme.card.opacity(0.72))
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(AUTheme.edgeGrad, lineWidth: 1))
+
                 panelCard(title: L("info.current")) {
                     InfoRow(icon: "gamecontroller.fill",
                             title: L("version.title"),
@@ -152,8 +192,9 @@ struct LauncherInfoPanel: View {
             }
             .padding(14)
         }
-        .background(AUTheme.bgBottom.opacity(0.55))
-        .overlay(Rectangle().fill(AUTheme.stroke).frame(width: 1), alignment: .leading)
+        .background(AUTheme.bgBottom.opacity(0.42))
+        .background(.ultraThinMaterial)
+        .overlay(AUTheme.lineGrad.frame(width: 1), alignment: .leading)
     }
 
     @ViewBuilder
@@ -164,10 +205,10 @@ struct LauncherInfoPanel: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AUTheme.card)
+        .background(AUTheme.card.opacity(0.72))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .stroke(AUTheme.stroke, lineWidth: 1))
+            .stroke(AUTheme.edgeGrad, lineWidth: 1))
     }
 }
 
@@ -179,7 +220,7 @@ private struct InfoRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon).font(.caption).foregroundStyle(ready ? AUTheme.ok : AUTheme.textFaint)
-                .frame(width: 18)
+                .frame(width: 20)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.caption2).foregroundStyle(AUTheme.textFaint)
                 Text(value).font(.caption).foregroundStyle(ready ? AUTheme.text : AUTheme.textSub).lineLimit(1)
@@ -197,17 +238,19 @@ struct LauncherTopTabs: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 ForEach(items) { item in
                     Button { selection = item.key } label: {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 6) {
                             Image(systemName: item.icon).font(.subheadline)
-                            Text(item.title).font(.caption)
+                            Text(item.title).font(.caption.weight(.medium))
                         }
-                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .padding(.horizontal, 13).padding(.vertical, 8)
                         .background(selection == item.key ? AUTheme.accent.opacity(0.24) : Color.clear)
                         .foregroundStyle(selection == item.key ? AUTheme.text : AUTheme.textSub)
                         .clipShape(Capsule())
+                        .overlay(Capsule()
+                            .stroke(selection == item.key ? AUTheme.accent2.opacity(0.45) : Color.clear, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
@@ -220,7 +263,9 @@ struct LauncherTopTabs: View {
             }
             .padding(.horizontal, 12)
         }
-        .frame(height: 46)
-        .background(AUTheme.bgBottom.opacity(0.92))
+        .frame(height: 50)
+        .background(AUTheme.bgBottom.opacity(0.78))
+        .background(.ultraThinMaterial)
+        .overlay(AUTheme.lineGrad.frame(height: 1), alignment: .bottom)
     }
 }

@@ -10,7 +10,7 @@ struct SetupView: View {
 
     var body: some View {
         ZStack {
-            AUTheme.bgGradient().ignoresSafeArea()
+            AUAmbientBackground()
             ScrollView {
                 VStack(spacing: 16) {
                     header
@@ -162,9 +162,6 @@ struct SetupView: View {
     }
 
     private func cardTitle(icon: String, title: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon).foregroundStyle(AUTheme.accent2)
-            Text(title).font(.headline).foregroundStyle(AUTheme.text)
-        }
+        AUCardTitle(icon: icon, title: title)
     }
 }

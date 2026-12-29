@@ -1,29 +1,37 @@
 //  AUML/Sources/App/Theme.swift
-//  Starlight 风格主题：深空底 + 紫青渐变 + 玻璃卡片。
-//  全局配色与可复用组件，三个 Tab 页共用，保证视觉统一。
+//  Starlight 风格主题：深空底 + 紫青氛围光 + 玻璃卡片 + 霓虹强调。
+//  全局配色与可复用组件，各页共用，保证视觉统一；纯视觉层，不含业务逻辑。
 
 import SwiftUI
 
 // MARK: - 配色
 enum AUTheme {
-    static let bgTop      = Color(hex: "0B0E1A")
-    static let bgBottom   = Color(hex: "131A2E")
-    static let card       = Color(hex: "1A2138")
-    static let cardHilite = Color(hex: "232C48")
-    static let stroke     = Color.white.opacity(0.08)
+    static let bgTop      = Color(hex: "090C18")
+    static let bgBottom   = Color(hex: "121A30")
+    static let card       = Color(hex: "182138")
+    static let cardHilite = Color(hex: "24304E")
+    static let stroke     = Color.white.opacity(0.09)
+    static let glassFill  = Color.white.opacity(0.045)
+    static let glassEdge  = Color.white.opacity(0.14)
 
     static let accent     = Color(hex: "7B5CFF")   // 紫
     static let accent2    = Color(hex: "38BDF8")   // 青
     static let accentGrad = LinearGradient(
         colors: [accent, accent2], startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let edgeGrad   = LinearGradient(
+        colors: [Color.white.opacity(0.22), Color.white.opacity(0.03), accent2.opacity(0.12)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+    static let lineGrad   = LinearGradient(
+        colors: [accent.opacity(0.25), accent2.opacity(0.85), accent.opacity(0.25)],
+        startPoint: .leading, endPoint: .trailing)
 
     static let ok    = Color(hex: "34D399")
     static let warn  = Color(hex: "F59E0B")
     static let danger = Color(hex: "F87171")
 
     static let text      = Color(hex: "F8FAFC")
-    static let textSub   = Color(hex: "94A3B8")
-    static let textFaint = Color(hex: "64748B")
+    static let textSub   = Color(hex: "9AA8C2")
+    static let textFaint = Color(hex: "61708E")
 
     static func bgGradient() -> LinearGradient {
         LinearGradient(colors: [bgTop, bgBottom], startPoint: .top, endPoint: .bottom)
@@ -42,7 +50,33 @@ extension Color {
     }
 }
 
-// MARK: - 玻璃卡片
+// MARK: - 深空氛围背景（渐变 + 紫青光晕）
+struct AUAmbientBackground: View {
+    var body: some View {
+        ZStack {
+            AUTheme.bgGradient().ignoresSafeArea()
+            RadialGradient(
+                gradient: Gradient(colors: [AUTheme.accent.opacity(0.26), AUTheme.accent.opacity(0.0)]),
+                center: UnitPoint(x: 0.14, y: 0.10), startRadius: 10, endRadius: 420
+            )
+            .frame(width: 560, height: 560)
+            .blur(radius: 24)
+            .offset(x: -140, y: -180)
+            .ignoresSafeArea()
+
+            RadialGradient(
+                gradient: Gradient(colors: [AUTheme.accent2.opacity(0.18), AUTheme.accent2.opacity(0.0)]),
+                center: UnitPoint(x: 0.85, y: 0.78), startRadius: 10, endRadius: 460
+            )
+            .frame(width: 620, height: 620)
+            .blur(radius: 28)
+            .offset(x: 160, y: 140)
+            .ignoresSafeArea()
+        }
+    }
+}
+
+// MARK: - 玻璃卡片（半透明 + 细高光边 + 顶部内反光）
 struct AUCard<Content: View>: View {
     let content: Content
     var padding: CGFloat = 16
@@ -54,14 +88,54 @@ struct AUCard<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AUTheme.card)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(AUTheme.card.opacity(0.72))
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(AUTheme.glassFill))
+            )
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(AUTheme.stroke, lineWidth: 1))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(AUTheme.edgeGrad, lineWidth: 1)
+            )
+            .overlay(
+                LinearGradient(colors: [Color.white.opacity(0.09), Color.white.opacity(0.0)],
+                               startPoint: .top, endPoint: .bottom)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .allowsHitTesting(false)
+            )
+            .shadow(color: Color.black.opacity(0.28), radius: 12, y: 6)
     }
 }
 
-// MARK: - 渐变主按钮（带光晕）
+// MARK: - 卡片标题（图标 + 标题 + 可选右侧徽章）
+struct AUCardTitle<Trailing: View>: View {
+    let icon: String
+    let title: String
+    let trailing: Trailing
+
+    init(icon: String, title: String, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+        self.icon = icon
+        self.title = title
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: icon)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AUTheme.accent2)
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(AUTheme.accent2.opacity(0.12)))
+            Text(title).font(.headline).foregroundStyle(AUTheme.text)
+            Spacer(minLength: 4)
+            trailing
+        }
+    }
+}
+
+// MARK: - 渐变主按钮（带光晕 + 顶部高光）
 struct AUPrimaryButton: View {
     let title: String
     let subtitle: String?
@@ -99,6 +173,10 @@ struct AUPrimaryButton: View {
                     .fill(AUTheme.accentGrad)
                     .shadow(color: AUTheme.accent.opacity(0.5), radius: 18, y: 8)
             )
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(Color.white.opacity(0.22), lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
         .disabled(busy || !enabled)
@@ -122,11 +200,12 @@ struct AUStatusRow: View {
         Button { action?() } label: {
             HStack(spacing: 12) {
                 Image(systemName: icon)
-                    .font(.body)
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(ready ? AUTheme.accent2 : AUTheme.textSub)
-                    .frame(width: 26)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(ready ? AUTheme.accent2.opacity(0.14) : AUTheme.cardHilite.opacity(0.55)))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline).foregroundStyle(AUTheme.text)
+                    Text(title).font(.subheadline.weight(.medium)).foregroundStyle(AUTheme.text)
                     Text(value).font(.caption).foregroundStyle(AUTheme.textSub).lineLimit(1)
                 }
                 Spacer()
@@ -134,6 +213,9 @@ struct AUStatusRow: View {
                     .foregroundStyle(ready ? AUTheme.ok : AUTheme.textFaint)
             }
             .padding(.vertical, 8)
+            .padding(.horizontal, 6)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.white.opacity(ready ? 0.04 : 0.015)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -153,7 +235,9 @@ struct AUSegmented<T: Hashable & CaseIterable & Identifiable>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.caption).foregroundStyle(AUTheme.textSub)
+            if !title.isEmpty {
+                Text(title).font(.caption).foregroundStyle(AUTheme.textSub)
+            }
             Picker("", selection: $selection) {
                 ForEach(Array(T.allCases)) { item in Text(label(item)).tag(item) }
             }
@@ -177,5 +261,25 @@ struct AUPill: View {
             .background(color.opacity(0.16))
             .foregroundStyle(color)
             .clipShape(Capsule())
+            .overlay(Capsule().stroke(color.opacity(0.32), lineWidth: 0.8))
+    }
+}
+
+// MARK: - 细进度条
+struct AUProgressBar: View {
+    let fraction: Double   // 0...1
+    var height: CGFloat = 5
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(AUTheme.cardHilite.opacity(0.8))
+                Capsule()
+                    .fill(AUTheme.accentGrad)
+                    .frame(width: max(0, min(1, fraction)) * geo.size.width)
+                    .shadow(color: AUTheme.accent.opacity(0.5), radius: 6)
+            }
+        }
+        .frame(height: height)
     }
 }

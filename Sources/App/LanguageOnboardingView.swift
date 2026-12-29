@@ -8,7 +8,7 @@ struct LanguageOnboardingView: View {
 
     var body: some View {
         ZStack {
-            AUTheme.bgGradient().ignoresSafeArea()
+            AUAmbientBackground()
             VStack(spacing: 26) {
                 Spacer()
 

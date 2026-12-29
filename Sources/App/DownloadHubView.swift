@@ -96,9 +96,7 @@ struct DownloadHubView: View {
     private var storeTeaser: some View {
         AUCard {
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    cardTitle(icon: "bag.fill", title: L("store.title"))
-                    Spacer()
+                AUCardTitle(icon: "bag.fill", title: L("store.title")) {
                     AUPill(L("store.soon"), color: AUTheme.warn)
                 }
                 HStack(spacing: 12) {
@@ -125,9 +123,6 @@ struct DownloadHubView: View {
     }
 
     private func cardTitle(icon: String, title: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon).foregroundStyle(AUTheme.accent2)
-            Text(title).font(.headline).foregroundStyle(AUTheme.text)
-        }
+        AUCardTitle(icon: icon, title: title)
     }
 }
